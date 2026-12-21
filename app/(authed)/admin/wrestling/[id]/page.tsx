@@ -1,9 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import EditEventForm, {
+  type EventInitialData,
+  type QuestionDraft,
+} from "./form";
 
 export const dynamic = "force-dynamic";
+
+type AnswerValue = string | string[] | null;
 
 export default async function AdminEventPage({
   params,
@@ -15,62 +21,95 @@ export default async function AdminEventPage({
 
   const { data: event } = await supabase
     .from("wrestling_events")
-    .select("id, title, description, event_date, lock_at, is_graded")
+    .select(
+      "id, title, description, image_url, event_date, lock_at, is_graded"
+    )
     .eq("id", id)
     .single();
-
   if (!event) notFound();
 
-  const { data: questions } = await supabase
+  const { data: questionsRaw } = await supabase
     .from("wrestling_questions")
-    .select("id, question_text, question_type, options, points, sort_order")
+    .select(
+      "id, question_text, question_type, options, correct_answer, points, sort_order"
+    )
     .eq("event_id", id)
     .order("sort_order", { ascending: true });
 
+  const questions: QuestionDraft[] = (questionsRaw ?? []).map((q) => ({
+    id: q.id,
+    question_text: q.question_text,
+    question_type: q.question_type,
+    options: normalizeStringArray(q.options) ?? [],
+    correct_answer: normalizeAnswerValue(q.correct_answer),
+    points: q.points ?? 1,
+  }));
+
+  // Ensure non-short_answer questions always have at least 2 option slots in
+  // the editor, since the form validator requires that.
+  for (const q of questions) {
+    if (q.question_type !== "short_answer" && q.options.length < 2) {
+      while (q.options.length < 2) q.options.push("");
+    }
+  }
+
+  const initialData: EventInitialData = {
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    image_url: event.image_url,
+    event_date: event.event_date,
+    lock_at: event.lock_at,
+    questions,
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Link
-        href="/admin"
-        className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        Back to admin
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link
+          href="/admin"
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Back to admin
+        </Link>
+        <Link
+          href={`/wrestling/${event.id}`}
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
+        >
+          Public view
+          <ExternalLink className="w-4 h-4" />
+        </Link>
+      </div>
 
       <header>
-        <h1 className="text-3xl font-bold">{event.title}</h1>
-        <p className="text-fg-muted mt-1">
-          Event created.{" "}
-          <Link href={`/wrestling/${event.id}`} className="underline">
-            See the public view
-          </Link>
-          .
-        </p>
+        <div className="inline-block mb-2 px-2 py-0.5 text-[10px] tracking-widest uppercase text-gold ring-1 ring-gold/40 rounded-sm">
+          Editing
+        </div>
+        <h1 className="text-display text-4xl sm:text-5xl leading-none">
+          {event.title}
+        </h1>
+        {event.is_graded && (
+          <p className="mt-2 text-sm text-gold">
+            This event has been graded. Editing won&apos;t re-grade existing submissions.
+          </p>
+        )}
       </header>
 
-      <section className="rounded-xl bg-bg-raised p-6 ring-1 ring-white/5">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-fg-muted mb-3">
-          {questions?.length ?? 0} question{questions?.length === 1 ? "" : "s"}
-        </h2>
-        {questions && questions.length > 0 ? (
-          <ol className="space-y-2">
-            {questions.map((q, i) => (
-              <li key={q.id} className="text-sm">
-                <span className="text-fg-muted">
-                  {i + 1}. [{q.question_type.replace("_", " ")} ·{" "}
-                  {q.points} pt{q.points === 1 ? "" : "s"}]
-                </span>{" "}
-                {q.question_text}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-fg-muted text-sm">No questions yet.</p>
-        )}
-        <p className="text-xs text-fg-muted mt-6">
-          Editing questions and grading come in the next step.
-        </p>
-      </section>
+      <EditEventForm initialData={initialData} />
     </div>
   );
+}
+
+function normalizeStringArray(raw: unknown): string[] | null {
+  if (raw === null || raw === undefined) return null;
+  if (Array.isArray(raw)) return raw.map((v) => String(v));
+  return null;
+}
+
+function normalizeAnswerValue(raw: unknown): AnswerValue {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw)) return raw.map((v) => String(v));
+  return null;
 }
