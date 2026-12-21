@@ -1,0 +1,24 @@
+{
+  "title": "Sample PLE 2026",
+  "description": "Example payload for POST /api/admin/wrestling/events. Copy, edit, pass to `npm run add-event`.",
+  "event_date": "2026-12-12T00:00:00Z",
+  "lock_at": "2026-12-12T00:00:00Z",
+  "is_graded": true,
+  "replace_if_title_exists": true,
+  "questions": [
+    {
+      "question_text": "World Heavyweight Championship: Champion vs. Challenger",
+      "question_type": "multiple_choice",
+      "options": ["Champion", "Challenger"],
+      "correct_answer": "Champion",
+      "points": 1
+    },
+    {
+      "question_text": "Who wins a short-answer open question?",
+      "question_type": "short_answer",
+      "options": [],
+      "correct_answer": null,
+      "points": 2
+    }
+  ]
+}

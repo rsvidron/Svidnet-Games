@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "add-event": "tsx scripts/add-wrestling-event.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -30,6 +31,7 @@
     "eslint-config-next": "^15.1.3",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2"
   },
   "engines": {
