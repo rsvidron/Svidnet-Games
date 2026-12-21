@@ -7,7 +7,7 @@ export default function SignInPage() {
       <div className="w-full max-w-md">
         <h1 className="text-3xl font-bold mb-2">Sign in</h1>
         <p className="text-fg-muted mb-8">
-          We&apos;ll email you a sign-in link. No password.
+          Use your Google account.
         </p>
         <Suspense fallback={<div className="text-fg-muted">Loading…</div>}>
           <SignInForm />
