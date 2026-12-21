@@ -52,10 +52,10 @@ export default function ReactionBar({
             key={emoji}
             type="button"
             onClick={() => handleClick(emoji)}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ring-1 transition-colors ${
               active
-                ? "bg-wrestling/20 ring-wrestling text-fg"
-                : "bg-bg-raised ring-white/10 hover:ring-white/30 text-fg-muted hover:text-fg"
+                ? "bg-wrestling/20 ring-wrestling/60 text-fg"
+                : "bg-bg-raised ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
             }`}
             aria-pressed={active}
           >

@@ -78,12 +78,12 @@ export default function PredictionForm({
       </ol>
 
       {!locked && (
-        <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-xl bg-bg-raised p-4 ring-1 ring-white/10 backdrop-blur">
+        <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-bg-raised/95 p-4 ring-1 ring-border backdrop-blur shadow-pop">
           <div className="text-sm">
             {error ? (
-              <span className="text-wrestling">{error}</span>
+              <span className="text-danger">{error}</span>
             ) : savedAt ? (
-              <span className="inline-flex items-center gap-1 text-gold">
+              <span className="inline-flex items-center gap-1.5 text-success font-medium">
                 <Check className="w-4 h-4" />
                 Picks saved
               </span>
@@ -100,7 +100,7 @@ export default function PredictionForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-sm bg-wrestling px-5 py-2.5 text-display tracking-poster text-sm text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-5 py-2.5 text-sm font-medium text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
           >
             <Save className="w-4 h-4" />
             {pending ? "Saving…" : alreadySubmitted ? "Update picks" : "Save picks"}
@@ -125,13 +125,15 @@ function QuestionRow({
   disabled: boolean;
 }) {
   return (
-    <li className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5">
+    <li className="card p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+        <div className="text-[10px] uppercase tracking-wider text-fg-muted font-medium">
           Q{index + 1} · {question.points} pt{question.points === 1 ? "" : "s"}
         </div>
       </div>
-      <div className="mt-1 text-lg font-semibold">{question.question_text}</div>
+      <div className="mt-1 text-base sm:text-lg font-semibold">
+        {question.question_text}
+      </div>
       <div className="mt-4">
         <QuestionInput
           question={question}
@@ -165,7 +167,7 @@ function QuestionInput({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         placeholder="Type your answer"
-        className="w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-wrestling placeholder:text-fg-muted/50 disabled:opacity-60"
+        className="w-full rounded-lg bg-bg px-3 py-2 placeholder:text-fg-subtle disabled:opacity-60"
       />
     );
   }
@@ -176,7 +178,7 @@ function QuestionInput({
         value={(value as string) ?? ""}
         onChange={(e) => onChange(e.target.value || null)}
         disabled={disabled}
-        className="w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-wrestling disabled:opacity-60"
+        className="w-full rounded-lg bg-bg px-3 py-2 disabled:opacity-60"
       >
         <option value="">Pick one…</option>
         {options.map((opt) => (
@@ -197,10 +199,10 @@ function QuestionInput({
           return (
             <label
               key={opt}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 ring-1 cursor-pointer transition ${
+              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 ring-1 cursor-pointer transition-colors ${
                 checked
-                  ? "bg-wrestling/15 ring-wrestling text-fg"
-                  : "bg-bg ring-white/10 hover:ring-white/20"
+                  ? "bg-wrestling/15 ring-wrestling/60 text-fg"
+                  : "bg-bg ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
               } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
             >
               <input
@@ -213,7 +215,7 @@ function QuestionInput({
                   else onChange(selected.filter((v) => v !== opt));
                 }}
               />
-              <span className="text-sm">{opt}</span>
+              <span className="text-sm font-medium">{opt}</span>
             </label>
           );
         })}
@@ -229,10 +231,10 @@ function QuestionInput({
         return (
           <label
             key={opt}
-            className={`flex items-center gap-2 rounded-lg px-3 py-2 ring-1 cursor-pointer transition ${
+            className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 ring-1 cursor-pointer transition-colors ${
               checked
-                ? "bg-wrestling/15 ring-wrestling text-fg"
-                : "bg-bg ring-white/10 hover:ring-white/20"
+                ? "bg-wrestling/15 ring-wrestling/60 text-fg"
+                : "bg-bg ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
             } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
           >
             <input
@@ -244,7 +246,7 @@ function QuestionInput({
               disabled={disabled}
               onChange={() => onChange(opt)}
             />
-            <span className="text-sm">{opt}</span>
+            <span className="text-sm font-medium">{opt}</span>
           </label>
         );
       })}

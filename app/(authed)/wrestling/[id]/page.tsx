@@ -309,8 +309,9 @@ export default async function EventDetailPage({
           final card below. */}
       {!event.is_graded && !locked && (
         <section>
-          <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
-            Make Your Picks
+          <h2 className="text-lg font-semibold tracking-tight mb-4 flex items-center gap-2">
+            <span className="inline-block w-1 h-5 bg-wrestling rounded-full" />
+            Make your picks
           </h2>
           {formQuestions.length === 0 ? (
             <p className="text-fg-muted">
@@ -382,7 +383,7 @@ function PosterHero({
   description: string | null;
 }) {
   return (
-    <section className="relative overflow-hidden rounded-2xl ring-1 ring-white/5 bg-poster-fallback">
+    <section className="relative overflow-hidden rounded-2xl ring-1 ring-border bg-poster-fallback shadow-card">
       <div className="relative aspect-[16/9] sm:aspect-[21/9]">
         {imageUrl && (
           <Image
@@ -397,12 +398,12 @@ function PosterHero({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10" />
         <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10">
-          <h1 className="text-display text-4xl sm:text-6xl md:text-7xl leading-[0.95] text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.8)]">
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.8)]">
             {title}
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             {eventDate && (
-              <span className="inline-flex items-center gap-1 text-white/80">
+              <span className="inline-flex items-center gap-1.5 text-white/85">
                 <CalendarDays className="w-4 h-4" />
                 <FormattedDateTime
                   iso={eventDate}
@@ -412,17 +413,18 @@ function PosterHero({
               </span>
             )}
             {isGraded ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-gold/90 text-black px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/95 text-black px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
                 <Trophy className="w-3.5 h-3.5" />
                 Graded
               </span>
             ) : locked ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-wrestling px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-wrestling px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
                 <Lock className="w-3.5 h-3.5" />
                 Locked
               </span>
             ) : lockAt ? (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-gold/90 text-black px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-bg/70 text-white ring-1 ring-white/20 backdrop-blur px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider">
+                <Lock className="w-3.5 h-3.5" />
                 Locks{" "}
                 <FormattedDateTime
                   iso={lockAt}
@@ -475,12 +477,12 @@ function PickerChip({
   const shown = compact && !isMe ? initialsOf(picker.display_name) : label;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ${
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 font-medium ${
         isMe
-          ? "bg-wrestling/15 ring-wrestling text-fg"
+          ? "bg-wrestling/20 ring-wrestling/60 text-fg"
           : isCorrect
-            ? "bg-gold/20 ring-gold/40 text-fg"
-            : "bg-white/5 ring-white/10 text-fg-muted"
+            ? "bg-gold/20 ring-gold/50 text-fg"
+            : "bg-bg-muted ring-border text-fg-muted"
       }`}
       title={picker.display_name}
       aria-label={picker.display_name}
@@ -493,7 +495,9 @@ function PickerChip({
           className="w-4 h-4 rounded-full object-cover"
         />
       ) : (
-        <span className="w-4 h-4 rounded-full bg-white/10 inline-block" />
+        <span className="w-4 h-4 rounded-full bg-accent/20 text-accent text-[8px] font-bold inline-flex items-center justify-center">
+          {picker.display_name.slice(0, 1).toUpperCase()}
+        </span>
       )}
       <span className="max-w-[9rem] truncate">{shown}</span>
     </span>
@@ -528,7 +532,8 @@ function FinalCard({
       : "Consensus So Far";
   return (
     <section>
-      <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
+      <h2 className="text-lg font-semibold tracking-tight mb-4 flex items-center gap-2">
+        <span className="inline-block w-1 h-5 bg-wrestling rounded-full" />
         {heading}
       </h2>
       <ol className="space-y-3">
@@ -537,15 +542,15 @@ function FinalCard({
           const correct = normalizeAnswerValue(q.correct_answer);
           const myPick = myPickByQ.get(q.id) ?? null;
           return (
-            <li
-              key={q.id}
-              className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5"
+            <li key={q.id} className="card p-5"
             >
-              <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+              <div className="text-[10px] uppercase tracking-wider text-fg-muted font-medium">
                 Match {i + 1} · {q.points ?? 1} pt
                 {(q.points ?? 1) === 1 ? "" : "s"}
               </div>
-              <div className="mt-1 font-semibold">{q.question_text}</div>
+              <div className="mt-1 font-semibold text-base">
+                {q.question_text}
+              </div>
 
               {options.length > 0 ? (
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2 text-sm">
@@ -560,17 +565,17 @@ function FinalCard({
                     return (
                       <li
                         key={opt}
-                        className={`rounded-lg px-3 py-2 ring-1 ${
+                        className={`rounded-xl px-3 py-2.5 ring-1 transition-colors ${
                           isWinner
-                            ? "bg-gold/15 ring-gold text-fg"
-                            : "bg-bg ring-white/5 text-fg-muted"
+                            ? "bg-gold/15 ring-gold/60 text-fg"
+                            : "bg-bg ring-border text-fg-muted"
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           {isWinner && (
                             <Trophy className="w-3.5 h-3.5 text-gold shrink-0" />
                           )}
-                          <span className="flex-1">{opt}</span>
+                          <span className="flex-1 font-medium">{opt}</span>
                         </div>
                         {pickers.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -592,11 +597,11 @@ function FinalCard({
               ) : (
                 isGraded &&
                 correct !== null && (
-                  <div className="mt-3 rounded-lg bg-gold/15 px-3 py-2 ring-1 ring-gold text-sm">
-                    <div className="text-[10px] uppercase tracking-wider text-gold">
+                  <div className="mt-3 rounded-xl bg-gold/15 px-3 py-2 ring-1 ring-gold/60 text-sm">
+                    <div className="text-[10px] uppercase tracking-wider text-gold font-semibold">
                       Winner
                     </div>
-                    <div className="mt-0.5">{renderAnswer(correct)}</div>
+                    <div className="mt-0.5 font-medium">{renderAnswer(correct)}</div>
                   </div>
                 )
               )}
@@ -623,25 +628,26 @@ function Leaderboard({
 }) {
   return (
     <section>
-      <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
+      <h2 className="text-lg font-semibold tracking-tight mb-4 flex items-center gap-2">
+        <span className="inline-block w-1 h-5 bg-wrestling rounded-full" />
         Leaderboard
       </h2>
       {leaderboard.length === 0 ? (
-        <p className="text-fg-muted">No submissions.</p>
+        <p className="text-fg-muted text-sm">No submissions.</p>
       ) : (
-        <ol className="rounded-xl bg-bg-raised ring-1 ring-white/5 divide-y divide-white/5 overflow-hidden">
+        <ol className="card divide-y divide-border overflow-hidden">
           {leaderboard.map((row, i) => {
             const isMe = currentUserId && row.user_id === currentUserId;
             const rank = i + 1;
             return (
               <li
                 key={row.user_id}
-                className={`flex items-center gap-3 px-4 py-3 ${
+                className={`flex items-center gap-3 px-4 py-3 transition-colors ${
                   isMe ? "bg-wrestling/10" : ""
                 }`}
               >
                 <div
-                  className={`text-display text-2xl w-10 shrink-0 text-center ${
+                  className={`text-xl font-bold w-8 shrink-0 text-center tabular-nums ${
                     rank === 1
                       ? "text-gold"
                       : rank <= 3
@@ -656,24 +662,26 @@ function Leaderboard({
                   <img
                     src={row.avatar_url}
                     alt=""
-                    className="w-8 h-8 rounded-full ring-1 ring-white/10 object-cover"
+                    className="w-8 h-8 rounded-full ring-1 ring-border object-cover"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-bg ring-1 ring-white/10" />
+                  <div className="w-8 h-8 rounded-full bg-accent/15 ring-1 ring-border flex items-center justify-center text-accent text-xs font-semibold">
+                    {row.display_name.slice(0, 1).toUpperCase()}
+                  </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="truncate font-medium">
+                  <div className="truncate font-medium text-sm">
                     {row.display_name}
                     {isMe && (
-                      <span className="ml-2 text-[10px] uppercase tracking-wider text-wrestling">
+                      <span className="ml-2 text-[10px] uppercase tracking-wider text-wrestling font-semibold">
                         You
                       </span>
                     )}
                   </div>
                 </div>
-                <div className="text-display text-lg">
+                <div className="font-semibold text-base tabular-nums">
                   {row.score ?? 0}
-                  <span className="text-fg-muted text-sm">
+                  <span className="text-fg-muted text-sm font-normal">
                     {" "}
                     / {row.max_score ?? 0}
                   </span>

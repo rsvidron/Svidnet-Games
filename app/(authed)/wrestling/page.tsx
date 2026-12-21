@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, Lock, Trophy } from "lucide-react";
+import { CalendarDays, Lock, Trophy, Plus } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -45,34 +45,32 @@ export default async function WrestlingPage() {
 
   return (
     <div className="space-y-12">
-      <header className="flex items-end justify-between gap-4 flex-wrap">
+      <header className="flex items-end justify-between gap-4 flex-wrap pt-2">
         <div>
-          <div className="inline-block mb-3 px-2 py-0.5 text-[10px] tracking-widest uppercase text-gold ring-1 ring-gold/40 rounded-sm">
-            PPV
-          </div>
-          <h1 className="text-display text-5xl sm:text-6xl leading-none">
-            Wrestling <span className="text-wrestling">Predictions</span>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            Predictions
           </h1>
-          <p className="text-fg-muted mt-2">
+          <p className="text-fg-muted mt-1 text-sm">
             Pick every match before the bell. Score at the end of the night.
           </p>
         </div>
         {isAdmin && (
           <Link
             href="/admin/wrestling/new"
-            className="rounded-sm bg-wrestling px-5 py-2.5 text-display tracking-poster text-sm text-white hover:bg-wrestling-ink transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-4 py-2 text-sm font-medium text-white hover:bg-wrestling-ink transition-colors shadow-pop"
           >
+            <Plus className="w-4 h-4" />
             New event
           </Link>
         )}
       </header>
 
       <section>
-        <SectionLabel>Upcoming</SectionLabel>
+        <SectionHeading count={upcoming.length}>Upcoming</SectionHeading>
         {upcoming.length === 0 ? (
           <EmptyState message="No upcoming events yet." />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             {upcoming.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}
@@ -82,8 +80,8 @@ export default async function WrestlingPage() {
 
       {past.length > 0 && (
         <section>
-          <SectionLabel>Past</SectionLabel>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <SectionHeading count={past.length}>Past</SectionHeading>
+          <div className="grid gap-4 sm:grid-cols-2">
             {past.map((event) => (
               <EventCard key={event.id} event={event} variant="past" />
             ))}
@@ -94,10 +92,19 @@ export default async function WrestlingPage() {
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function SectionHeading({
+  children,
+  count,
+}: {
+  children: React.ReactNode;
+  count?: number;
+}) {
   return (
-    <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
+    <h2 className="text-lg font-semibold tracking-tight mb-4">
       {children}
+      {typeof count === "number" && count > 0 && (
+        <span className="text-fg-muted font-normal ml-2 text-sm">{count}</span>
+      )}
     </h2>
   );
 }
@@ -114,8 +121,8 @@ function EventCard({
   return (
     <Link
       href={`/wrestling/${event.slug}`}
-      className={`group relative block rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-wrestling/60 transition ${
-        dimmed ? "opacity-75 hover:opacity-100" : ""
+      className={`group relative block rounded-2xl overflow-hidden ring-1 ring-border bg-bg-raised hover:ring-border-strong shadow-card transition-all hover:-translate-y-0.5 ${
+        dimmed ? "opacity-85 hover:opacity-100" : ""
       }`}
     >
       {/* Poster */}
@@ -130,33 +137,33 @@ function EventCard({
             unoptimized
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-end p-5">
-          <div className="text-display text-2xl sm:text-3xl text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+          <div className="text-xl sm:text-2xl font-semibold text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {event.title}
           </div>
         </div>
         {event.is_graded && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-sm bg-gold/90 text-black px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-gold/95 text-black px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
             <Trophy className="w-3 h-3" />
             Graded
+          </div>
+        )}
+        {locked && !event.is_graded && (
+          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-bg/80 text-white ring-1 ring-white/20 backdrop-blur px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+            <Lock className="w-3 h-3" />
+            Locked
           </div>
         )}
       </div>
 
       {/* Meta */}
-      <div className="p-4 bg-bg-raised">
+      <div className="p-4">
         <div className="flex items-center gap-4 text-xs text-fg-muted">
           {event.event_date && (
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="w-4 h-4" />
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarDays className="w-3.5 h-3.5" />
               <FormattedDateTime iso={event.event_date} dateStyle="medium" />
-            </span>
-          )}
-          {locked && (
-            <span className="inline-flex items-center gap-1 text-wrestling">
-              <Lock className="w-4 h-4" />
-              Locked
             </span>
           )}
         </div>
@@ -172,7 +179,7 @@ function EventCard({
 
 function EmptyState({ message }: { message: string }) {
   return (
-    <div className="rounded-xl bg-bg-raised/50 p-10 text-center ring-1 ring-white/5">
+    <div className="card p-10 text-center">
       <p className="text-fg-muted">{message}</p>
     </div>
   );
