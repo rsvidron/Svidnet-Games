@@ -222,18 +222,29 @@ export default async function CollectionDetailPage({
                   <div className="text-display text-3xl text-movie w-10 shrink-0 text-center self-center">
                     {i + 1}
                   </div>
-                  {item.poster_path ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
-                      alt=""
-                      className="w-12 rounded ring-1 ring-white/10 object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 aspect-[2/3] rounded bg-bg ring-1 ring-white/10 shrink-0" />
-                  )}
+                  <Link
+                    href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
+                    aria-label={`Open ${item.title}`}
+                    className="shrink-0"
+                  >
+                    {item.poster_path ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
+                        alt=""
+                        className="w-12 rounded ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+                      />
+                    ) : (
+                      <div className="w-12 aspect-[2/3] rounded bg-bg ring-1 ring-white/10" />
+                    )}
+                  </Link>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold">{item.title}</div>
+                    <Link
+                      href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
+                      className="font-semibold hover:text-movie"
+                    >
+                      {item.title}
+                    </Link>
                     <div className="text-xs text-fg-muted mt-0.5">
                       {item.release_year ?? ""}
                       {item.release_year ? " · " : ""}

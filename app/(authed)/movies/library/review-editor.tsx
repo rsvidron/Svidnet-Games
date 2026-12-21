@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Trash2, Pencil, Check, X, Star } from "lucide-react";
 import { updateReview, deleteReview } from "./actions";
 import { STATUSES, type Status } from "./constants";
@@ -126,22 +127,35 @@ export default function ReviewCard({
     .filter((c) => review.categoryScores[c.id])
     .map((c) => ({ name: c.name, score: review.categoryScores[c.id] }));
 
+  const titleHref = `/movies/title/${review.media_type}/${review.tmdb_id}`;
+
   return (
     <div className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-3 flex gap-3">
-      {review.poster_path ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`https://image.tmdb.org/t/p/w154${review.poster_path}`}
-          alt=""
-          className="w-16 rounded-md ring-1 ring-white/10 object-cover shrink-0 self-start"
-        />
-      ) : (
-        <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10 shrink-0" />
-      )}
+      <Link
+        href={titleHref}
+        aria-label={`Open ${review.title}`}
+        className="shrink-0 self-start"
+      >
+        {review.poster_path ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`https://image.tmdb.org/t/p/w154${review.poster_path}`}
+            alt=""
+            className="w-16 rounded-md ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+          />
+        ) : (
+          <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10" />
+        )}
+      </Link>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-semibold truncate">{review.title}</div>
+            <Link
+              href={titleHref}
+              className="font-semibold truncate block hover:text-movie"
+            >
+              {review.title}
+            </Link>
             <div className="text-xs text-fg-muted">
               {review.release_year ?? "—"} ·{" "}
               {review.media_type === "tv" ? "TV" : "Movie"}

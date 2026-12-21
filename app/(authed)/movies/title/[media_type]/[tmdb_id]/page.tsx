@@ -1,0 +1,425 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ChevronLeft, Clock, Calendar, ExternalLink, Film, Tv } from "lucide-react";
+import { createClient, getUser } from "@/lib/supabase/server";
+import { tmdbGetTitle } from "@/lib/tmdb";
+import TitleReview from "./title-review";
+
+export const dynamic = "force-dynamic";
+
+type Params = Promise<{ media_type: string; tmdb_id: string }>;
+
+export default async function TitlePage({ params }: { params: Params }) {
+  const { media_type, tmdb_id } = await params;
+  if (media_type !== "movie" && media_type !== "tv") notFound();
+
+  let title;
+  try {
+    title = await tmdbGetTitle(media_type, tmdb_id);
+  } catch {
+    notFound();
+  }
+
+  const user = await getUser();
+  const supabase = await createClient();
+
+  // User's own review (if any) + all 1–5 category scores for it.
+  let review:
+    | {
+        id: string;
+        status: "watchlist" | "watched" | "dropped";
+        rating: number | null;
+        review_text: string | null;
+        categoryScores: Record<string, number>;
+      }
+    | null = null;
+
+  if (user) {
+    const { data: r } = await supabase
+      .from("media_reviews")
+      .select("id, status, rating, review_text")
+      .eq("user_id", user.id)
+      .eq("tmdb_id", title.tmdb_id)
+      .eq("media_type", title.media_type)
+      .maybeSingle();
+    if (r) {
+      const { data: scores } = await supabase
+        .from("review_category_scores")
+        .select("category_id, score")
+        .eq("review_id", r.id);
+      const categoryScores: Record<string, number> = {};
+      for (const s of scores ?? []) categoryScores[s.category_id] = s.score;
+      review = {
+        id: r.id,
+        status: r.status,
+        rating: r.rating,
+        review_text: r.review_text,
+        categoryScores,
+      };
+    }
+  }
+
+  // Active rating categories, in admin-defined order.
+  const { data: catRows } = await supabase
+    .from("rating_categories")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  const categories = catRows ?? [];
+
+  // Ranked lists that include this title (RLS already hides private ones
+  // the user shouldn't see).
+  const { data: listItems } = await supabase
+    .from("ranked_list_items")
+    .select(
+      "rank, list:ranked_lists!inner(id, title, user_id, is_public, collection_id)"
+    )
+    .eq("tmdb_id", title.tmdb_id)
+    .eq("media_type", title.media_type);
+  type ListRef = {
+    list_id: string;
+    list_title: string;
+    user_id: string;
+    rank: number;
+    is_public: boolean;
+    collection_id: string | null;
+  };
+  const lists: ListRef[] = (listItems ?? []).map((row) => {
+    const list = (row as any).list;
+    return {
+      list_id: list.id,
+      list_title: list.title,
+      user_id: list.user_id,
+      rank: row.rank,
+      is_public: list.is_public,
+      collection_id: list.collection_id,
+    };
+  });
+
+  // Author display names for the lists we found.
+  const authorIds = Array.from(new Set(lists.map((l) => l.user_id)));
+  let authorNames = new Map<string, string>();
+  if (authorIds.length > 0) {
+    const { data: profs } = await supabase
+      .from("profiles")
+      .select("id, display_name, email")
+      .in("id", authorIds);
+    for (const p of profs ?? []) {
+      authorNames.set(p.id, p.display_name || (p.email?.split("@")[0] ?? "user"));
+    }
+  }
+
+  const backdrop = title.backdrop_path
+    ? `https://image.tmdb.org/t/p/w1280${title.backdrop_path}`
+    : null;
+  const poster = title.poster_path
+    ? `https://image.tmdb.org/t/p/w342${title.poster_path}`
+    : null;
+
+  const Icon = title.media_type === "tv" ? Tv : Film;
+
+  return (
+    <div className="-mx-4 sm:-mx-6">
+      {/* Backdrop hero with gradient */}
+      <div className="relative">
+        {backdrop && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={backdrop}
+            alt=""
+            className="w-full h-64 sm:h-96 object-cover opacity-30"
+          />
+        )}
+        <div
+          className={`${backdrop ? "absolute inset-0" : ""} bg-gradient-to-b from-transparent via-bg/60 to-bg`}
+        />
+      </div>
+
+      <div className={`px-4 sm:px-6 ${backdrop ? "-mt-40 sm:-mt-56" : ""} relative`}>
+        <Link
+          href="/movies"
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-4"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Movies
+        </Link>
+
+        <div className="flex gap-5 items-start">
+          {poster ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={poster}
+              alt=""
+              className="w-32 sm:w-44 rounded-lg ring-1 ring-white/10 shrink-0 shadow-xl"
+            />
+          ) : (
+            <div className="w-32 sm:w-44 aspect-[2/3] bg-bg-raised rounded-lg ring-1 ring-white/10 shrink-0" />
+          )}
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+              <Icon className="w-3 h-3" />
+              {title.media_type === "tv" ? "TV Series" : "Movie"}
+            </div>
+            <h1 className="text-display text-3xl sm:text-5xl leading-none">
+              {title.title}
+            </h1>
+            {title.original_title && (
+              <div className="text-xs text-fg-muted italic">
+                {title.original_title}
+              </div>
+            )}
+            {title.tagline && (
+              <div className="text-sm text-fg-muted italic">
+                “{title.tagline}”
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted pt-2">
+              {title.release_year && (
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  {title.release_year}
+                </span>
+              )}
+              {title.runtime_minutes && (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {formatRuntime(title.runtime_minutes)}
+                </span>
+              )}
+              {title.vote_average && title.vote_average > 0 && (
+                <span>
+                  TMDB {title.vote_average.toFixed(1)}
+                  {title.vote_count ? (
+                    <span className="opacity-60"> · {formatVotes(title.vote_count)} votes</span>
+                  ) : null}
+                </span>
+              )}
+            </div>
+            {title.genres.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {title.genres.map((g) => (
+                  <span
+                    key={g}
+                    className="inline-flex text-[10px] uppercase tracking-wider px-2 py-0.5 bg-bg-raised ring-1 ring-white/10 rounded-sm"
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="space-y-6 min-w-0">
+            {title.overview && (
+              <section>
+                <h2 className="text-display text-xs tracking-poster text-fg-muted mb-2">
+                  Overview
+                </h2>
+                <p className="text-sm leading-relaxed">{title.overview}</p>
+              </section>
+            )}
+
+            {(title.directors.length > 0 || title.writers.length > 0) && (
+              <section>
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  {title.directors.length > 0 && (
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-fg-muted block mb-0.5">
+                        {title.directors.length > 1 ? "Directors" : "Director"}
+                      </span>
+                      <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+                        {title.directors.map((d, i) => (
+                          <Link
+                            key={`${d.id}-${i}`}
+                            href={`/movies/people/${d.id}`}
+                            className="hover:text-movie"
+                          >
+                            {d.name}
+                          </Link>
+                        ))}
+                      </span>
+                    </div>
+                  )}
+                  {title.writers.length > 0 && (
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-fg-muted block mb-0.5">
+                        Writing
+                      </span>
+                      <span className="flex flex-wrap gap-x-2 gap-y-0.5">
+                        {title.writers.slice(0, 5).map((w, i) => (
+                          <Link
+                            key={`${w.id}-${i}`}
+                            href={`/movies/people/${w.id}`}
+                            className="hover:text-movie"
+                          >
+                            {w.name}
+                          </Link>
+                        ))}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {title.cast.length > 0 && (
+              <section>
+                <h2 className="text-display text-xs tracking-poster text-fg-muted mb-2">
+                  Cast
+                </h2>
+                <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {title.cast.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        href={`/movies/people/${c.id}`}
+                        className="flex items-center gap-2 group"
+                      >
+                        {c.profile_path ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`https://image.tmdb.org/t/p/w92${c.profile_path}`}
+                            alt=""
+                            className="w-10 h-10 rounded-full object-cover ring-1 ring-white/10 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-bg-raised ring-1 ring-white/10 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-sm truncate group-hover:text-movie">
+                            {c.name}
+                          </div>
+                          {c.character && (
+                            <div className="text-[10px] text-fg-muted truncate">
+                              {c.character}
+                            </div>
+                          )}
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {title.trailer_youtube_key && (
+              <section>
+                <h2 className="text-display text-xs tracking-poster text-fg-muted mb-2">
+                  Trailer
+                </h2>
+                <div className="relative aspect-video rounded-xl overflow-hidden ring-1 ring-white/10 bg-black">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${title.trailer_youtube_key}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="absolute inset-0 w-full h-full"
+                  />
+                </div>
+              </section>
+            )}
+
+            {lists.length > 0 && (
+              <section>
+                <h2 className="text-display text-xs tracking-poster text-fg-muted mb-2">
+                  Appears in lists
+                </h2>
+                <ul className="space-y-1">
+                  {lists.map((l) => (
+                    <li key={l.list_id + l.rank}>
+                      <Link
+                        href={`/movies/${l.list_id}`}
+                        className="flex items-baseline gap-3 py-1.5 hover:text-movie"
+                      >
+                        <span className="text-display tabular-nums w-10 text-right text-movie">
+                          #{l.rank}
+                        </span>
+                        <span className="flex-1 min-w-0 truncate">
+                          {l.list_title}
+                        </span>
+                        <span className="text-xs text-fg-muted shrink-0">
+                          {authorNames.get(l.user_id) ?? "user"}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+
+          {/* Right-column sidebar: user library controls + off-site links */}
+          <aside className="space-y-4">
+            <TitleReview
+              userSignedIn={!!user}
+              initial={review}
+              categories={categories}
+              titleMeta={{
+                tmdb_id: title.tmdb_id,
+                media_type: title.media_type,
+                title: title.title,
+                poster_path: title.poster_path,
+                release_year: title.release_year,
+                overview: title.overview,
+              }}
+            />
+
+            {title.collection_id && (
+              <Link
+                href={`/movies`}
+                className="block text-sm text-fg-muted hover:text-fg"
+                title={title.collection_name ?? undefined}
+              >
+                Part of {title.collection_name}
+              </Link>
+            )}
+
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-muted">
+              <a
+                href={`https://www.themoviedb.org/${title.media_type}/${title.tmdb_id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 hover:text-fg"
+              >
+                TMDB <ExternalLink className="w-3 h-3" />
+              </a>
+              {title.imdb_id && (
+                <a
+                  href={`https://www.imdb.com/title/${title.imdb_id}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-fg"
+                >
+                  IMDB <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+              {title.homepage && (
+                <a
+                  href={title.homepage}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 hover:text-fg"
+                >
+                  Official <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatRuntime(mins: number) {
+  if (mins < 60) return `${mins}m`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function formatVotes(n: number) {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}

@@ -203,17 +203,17 @@ export default async function MoviesPage() {
         )}
       </section>
 
-      {/* Library quick-link */}
-      <section>
-        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
-          <Library className="w-3 h-3 inline mr-1 -mt-0.5" />
-          Your library
-        </h2>
+      {/* Library + People quick-links */}
+      <section className="grid gap-3 sm:grid-cols-2">
         <Link
           href="/movies/library"
-          className="block rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
+          className="rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
         >
           <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+              <Library className="w-3 h-3 inline -mt-0.5 mr-1" />
+              Your library
+            </div>
             <div className="font-semibold">Watchlist &amp; reviews</div>
             <div className="text-xs text-fg-muted mt-1 flex flex-wrap gap-x-3 gap-y-1">
               <span>{libraryCounts.watchlist} on watchlist</span>
@@ -227,6 +227,22 @@ export default async function MoviesPage() {
             </div>
           </div>
           <span className="text-movie text-sm shrink-0">Open →</span>
+        </Link>
+        <Link
+          href="/movies/people"
+          className="rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
+        >
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+              <Users className="w-3 h-3 inline -mt-0.5 mr-1" />
+              People
+            </div>
+            <div className="font-semibold">Actors, directors, writers</div>
+            <div className="text-xs text-fg-muted mt-1">
+              Search TMDB · see filmographies
+            </div>
+          </div>
+          <span className="text-movie text-sm shrink-0">Browse →</span>
         </Link>
       </section>
 
