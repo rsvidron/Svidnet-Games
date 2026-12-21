@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, Library, Star, Trophy } from "lucide-react";
+import { Library, Star, Trophy, Film, Tv } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import TitleSearch from "./title-search";
 
@@ -55,8 +55,15 @@ export default async function MoviesPage() {
     }
   }
 
-  // Personal library counts.
+  // Personal library counts + most-recent watchlist posters.
   const libraryCounts = { watchlist: 0, watched: 0, dropped: 0 };
+  type WatchlistItem = {
+    tmdb_id: string;
+    media_type: "movie" | "tv";
+    title: string;
+    poster_path: string | null;
+  };
+  let recentWatchlist: WatchlistItem[] = [];
   if (user) {
     const { data: statuses } = await supabase
       .from("media_reviews")
@@ -66,6 +73,20 @@ export default async function MoviesPage() {
       if (r.status in libraryCounts)
         libraryCounts[r.status as keyof typeof libraryCounts]++;
     }
+
+    const { data: recent } = await supabase
+      .from("media_reviews")
+      .select("tmdb_id, media_type, title, poster_path, updated_at")
+      .eq("user_id", user.id)
+      .eq("status", "watchlist")
+      .order("updated_at", { ascending: false })
+      .limit(8);
+    recentWatchlist = (recent ?? []).map((r) => ({
+      tmdb_id: r.tmdb_id,
+      media_type: r.media_type as "movie" | "tv",
+      title: r.title,
+      poster_path: r.poster_path,
+    }));
   }
 
   return (
@@ -148,51 +169,67 @@ export default async function MoviesPage() {
         )}
       </section>
 
-      {/* 3. Watchlist */}
+      {/* 3. Watchlist — inline poster strip, full library one click away */}
       <section>
-        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4">
-          <Library className="w-3 h-3 inline mr-1 -mt-0.5" />
-          Your watchlist
-        </h2>
-        <Link
-          href="/movies/library"
-          className="block rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
-        >
-          <div className="min-w-0">
-            <div className="font-semibold">Watchlist &amp; reviews</div>
-            <div className="text-xs text-fg-muted mt-1 flex flex-wrap gap-x-3 gap-y-1">
-              <span>{libraryCounts.watchlist} on watchlist</span>
-              <span className="inline-flex items-center gap-1">
+        <div className="flex items-baseline justify-between mb-4">
+          <h2 className="text-display text-xs tracking-poster text-fg-muted">
+            <Library className="w-3 h-3 inline mr-1 -mt-0.5" />
+            Your watchlist
+            {libraryCounts.watchlist > 0 && (
+              <span className="opacity-60 ml-1">· {libraryCounts.watchlist}</span>
+            )}
+          </h2>
+          <Link
+            href="/movies/library"
+            className="text-xs text-fg-muted hover:text-fg"
+          >
+            View library
+            {libraryCounts.watched > 0 && (
+              <span className="ml-1 inline-flex items-center gap-0.5">
                 <Star className="w-3 h-3 text-gold" />
-                {libraryCounts.watched} watched
+                {libraryCounts.watched}
               </span>
-              {libraryCounts.dropped > 0 && (
-                <span>{libraryCounts.dropped} dropped</span>
-              )}
-            </div>
+            )}{" "}
+            →
+          </Link>
+        </div>
+        {recentWatchlist.length === 0 ? (
+          <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+            Nothing on your watchlist yet. Search above and tap a title to add
+            it.
           </div>
-          <span className="text-movie text-sm shrink-0">Open →</span>
-        </Link>
-      </section>
-
-      {/* 4. People */}
-      <section>
-        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4">
-          <Users className="w-3 h-3 inline mr-1 -mt-0.5" />
-          People
-        </h2>
-        <Link
-          href="/movies/people"
-          className="block rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
-        >
-          <div className="min-w-0">
-            <div className="font-semibold">Actors, directors, writers</div>
-            <div className="text-xs text-fg-muted mt-1">
-              Search TMDB · see filmographies
-            </div>
-          </div>
-          <span className="text-movie text-sm shrink-0">Browse →</span>
-        </Link>
+        ) : (
+          <ul className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-3">
+            {recentWatchlist.map((r) => {
+              const Icon = r.media_type === "tv" ? Tv : Film;
+              return (
+                <li key={`${r.media_type}:${r.tmdb_id}`}>
+                  <Link
+                    href={`/movies/title/${r.media_type}/${r.tmdb_id}`}
+                    title={r.title}
+                    className="group block"
+                  >
+                    {r.poster_path ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`https://image.tmdb.org/t/p/w185${r.poster_path}`}
+                        alt=""
+                        className="w-full aspect-[2/3] rounded-lg object-cover ring-1 ring-white/10 group-hover:ring-movie/60 transition"
+                      />
+                    ) : (
+                      <div className="w-full aspect-[2/3] rounded-lg bg-bg-raised ring-1 ring-white/10 flex items-center justify-center">
+                        <Icon className="w-5 h-5 text-fg-muted" />
+                      </div>
+                    )}
+                    <div className="text-[11px] font-medium mt-1 line-clamp-2 group-hover:text-movie">
+                      {r.title}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </div>
   );

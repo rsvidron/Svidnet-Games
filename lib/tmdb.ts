@@ -11,6 +11,19 @@ export type TmdbResult = {
   overview: string | null;
 };
 
+// Multi search also returns people. For the hub's universal search we want
+// one list that mixes films, shows and people — this is TmdbResult plus a
+// third shape for persons, as a discriminated union on media_type.
+export type TmdbMultiPersonResult = {
+  tmdb_id: string;
+  media_type: "person";
+  name: string;
+  profile_path: string | null;
+  known_for_department: string | null;
+  known_for_titles: string[];
+};
+export type TmdbMultiResult = TmdbResult | TmdbMultiPersonResult;
+
 type RawMulti = {
   results?: Array<{
     id: number;
@@ -69,6 +82,89 @@ export async function tmdbSearch(query: string): Promise<TmdbResult[]> {
       };
     })
     .slice(0, 10);
+}
+
+type RawMultiAll = {
+  results?: Array<{
+    id: number;
+    media_type: string;
+    // movie/tv
+    title?: string;
+    name?: string;
+    poster_path?: string | null;
+    release_date?: string;
+    first_air_date?: string;
+    overview?: string;
+    popularity?: number;
+    // person
+    profile_path?: string | null;
+    known_for_department?: string;
+    known_for?: Array<{ title?: string; name?: string }>;
+  }>;
+};
+
+// Universal multi-search: movies, TV shows and people in one dropdown.
+// Ordered by TMDB's popularity so the results you'd expect come first.
+export async function tmdbSearchMulti(
+  query: string
+): Promise<TmdbMultiResult[]> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) throw new Error("TMDB_API_KEY is not set on the server.");
+  const q = query.trim();
+  if (!q) return [];
+
+  const url =
+    "https://api.themoviedb.org/3/search/multi?" +
+    new URLSearchParams({
+      query: q,
+      include_adult: "false",
+      language: "en-US",
+      page: "1",
+      api_key: key,
+    }).toString();
+
+  const r = await fetch(url, {
+    headers: { Accept: "application/json" },
+    next: { revalidate: 60 },
+  });
+  if (!r.ok) throw new Error(`TMDB multi search failed (${r.status}).`);
+  const data: RawMultiAll = await r.json();
+
+  return (data.results ?? [])
+    .filter(
+      (row) =>
+        row.media_type === "movie" ||
+        row.media_type === "tv" ||
+        row.media_type === "person"
+    )
+    .map<TmdbMultiResult | null>((row) => {
+      if (row.media_type === "person") {
+        return {
+          tmdb_id: String(row.id),
+          media_type: "person",
+          name: row.name ?? "Unknown",
+          profile_path: row.profile_path ?? null,
+          known_for_department: row.known_for_department ?? null,
+          known_for_titles: (row.known_for ?? [])
+            .map((k) => k.title ?? k.name ?? "")
+            .filter(Boolean)
+            .slice(0, 3),
+        };
+      }
+      const title = row.title ?? row.name ?? "Untitled";
+      const date = row.release_date ?? row.first_air_date ?? "";
+      const year = date ? date.slice(0, 4) : null;
+      return {
+        tmdb_id: String(row.id),
+        media_type: row.media_type as "movie" | "tv",
+        title,
+        poster_path: row.poster_path ?? null,
+        release_year: year,
+        overview: row.overview ?? null,
+      };
+    })
+    .filter((x): x is TmdbMultiResult => x !== null)
+    .slice(0, 12);
 }
 
 // ── TMDB Collections (franchises) ────────────────────────────────────────
