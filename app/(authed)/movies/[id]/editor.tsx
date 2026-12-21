@@ -67,13 +67,13 @@ export default function ListEditor({
   }
 
   return (
-    <section className="mt-10 rounded-xl bg-bg-raised p-5 ring-1 ring-white/5 space-y-4">
-      <div className="text-display text-xs tracking-poster text-fg-muted">
+    <section className="card mt-10 p-5 space-y-4">
+      <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
         List settings
       </div>
       <form onSubmit={handleSave} className="space-y-4">
-        <label className="block space-y-1">
-          <span className="text-sm text-fg-muted">Title</span>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-medium text-fg-muted">Title</span>
           <input
             type="text"
             value={title}
@@ -85,8 +85,8 @@ export default function ListEditor({
             className={inputCls}
           />
         </label>
-        <label className="block space-y-1">
-          <span className="text-sm text-fg-muted">Description</span>
+        <label className="block space-y-1.5">
+          <span className="text-xs font-medium text-fg-muted">Description</span>
           <textarea
             value={description}
             onChange={(e) => {
@@ -105,13 +105,13 @@ export default function ListEditor({
               setIsPublic(true);
               mark();
             }}
-            className={`rounded-lg px-3 py-2 ring-1 transition text-left ${
+            className={`rounded-xl px-3 py-2.5 ring-1 transition-colors text-left ${
               isPublic
-                ? "bg-movie/15 ring-movie"
-                : "bg-bg ring-white/10 hover:ring-white/20"
+                ? "bg-accent/10 ring-accent/60 text-fg"
+                : "bg-bg ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
             }`}
           >
-            <Globe2 className="w-4 h-4 mb-0.5" />
+            <Globe2 className="w-4 h-4 mb-1" />
             <div className="text-xs font-semibold">Public</div>
           </button>
           <button
@@ -120,27 +120,27 @@ export default function ListEditor({
               setIsPublic(false);
               mark();
             }}
-            className={`rounded-lg px-3 py-2 ring-1 transition text-left ${
+            className={`rounded-xl px-3 py-2.5 ring-1 transition-colors text-left ${
               !isPublic
-                ? "bg-bg ring-white/40"
-                : "bg-bg ring-white/10 hover:ring-white/20"
+                ? "bg-accent/10 ring-accent/60 text-fg"
+                : "bg-bg ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
             }`}
           >
-            <Lock className="w-4 h-4 mb-0.5" />
+            <Lock className="w-4 h-4 mb-1" />
             <div className="text-xs font-semibold">Private</div>
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/5">
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
           <div className="text-sm">
             {error ? (
-              <span className="text-wrestling">{error}</span>
+              <span className="text-danger">{error}</span>
             ) : dirty ? (
               <span className="text-fg-muted">Unsaved changes.</span>
             ) : savedAt ? (
-              <span className="text-movie">Saved.</span>
+              <span className="text-success font-medium">Saved.</span>
             ) : (
-              <span className="text-fg-muted/60">Up to date.</span>
+              <span className="text-fg-subtle">Up to date.</span>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export default function ListEditor({
               type="button"
               onClick={handleDelete}
               disabled={pending}
-              className="inline-flex items-center gap-1 rounded-sm px-3 py-2 text-sm text-wrestling hover:bg-wrestling/10 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger/10 disabled:opacity-50 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
               Delete
@@ -156,7 +156,7 @@ export default function ListEditor({
             <button
               type="submit"
               disabled={pending || !dirty}
-              className="inline-flex items-center gap-2 rounded-sm bg-movie px-4 py-2 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="btn-primary text-sm"
             >
               <Save className="w-4 h-4" />
               {pending ? "Saving…" : "Save"}
@@ -169,4 +169,4 @@ export default function ListEditor({
 }
 
 const inputCls =
-  "w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50";
+  "w-full rounded-lg bg-bg px-3 py-2 placeholder:text-fg-subtle";

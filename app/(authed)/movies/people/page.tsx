@@ -16,11 +16,11 @@ export default function PeoplePage() {
       </Link>
 
       <header>
-        <h1 className="text-display text-4xl sm:text-5xl leading-none">
-          <Users className="w-8 h-8 inline -mt-2 mr-2 text-movie" />
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight flex items-center gap-3">
+          <Users className="w-7 h-7 text-accent" />
           People
         </h1>
-        <p className="text-fg-muted mt-2 text-sm">
+        <p className="text-fg-muted mt-1 text-sm">
           Search actors, directors, writers. Powered by TMDB.
         </p>
       </header>

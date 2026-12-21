@@ -61,24 +61,24 @@ export default async function ListDetailPage({
       <header className="space-y-3">
         <div className="flex items-center gap-2 text-xs">
           {list.is_public ? (
-            <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-movie">
+            <span className="chip bg-accent/15 text-accent-soft ring-accent/30">
               <Globe2 className="w-3 h-3" /> Public
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-fg-muted">
+            <span className="chip">
               <Lock className="w-3 h-3" /> Private
             </span>
           )}
-          <span className="text-fg-muted/60">·</span>
+          <span className="text-fg-subtle">·</span>
           <span className="text-fg-muted">
             {author?.display_name ?? "Someone"}
           </span>
-          <span className="text-fg-muted/60">·</span>
+          <span className="text-fg-subtle">·</span>
           <span className="text-fg-muted">
             <FormattedDateTime iso={list.updated_at} dateStyle="medium" />
           </span>
         </div>
-        <h1 className="text-display text-5xl sm:text-6xl leading-none">
+        <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight">
           {list.title}
         </h1>
         {list.description && (
@@ -87,7 +87,8 @@ export default async function ListDetailPage({
       </header>
 
       <section>
-        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
+        <h2 className="text-lg font-semibold tracking-tight mb-4 flex items-center gap-2">
+          <span className="inline-block w-1 h-5 bg-accent rounded-full" />
           The ranking
         </h2>
         {isOwner ? (
@@ -104,17 +105,14 @@ export default async function ListDetailPage({
             }))}
           />
         ) : (items ?? []).length === 0 ? (
-          <div className="rounded-xl bg-bg-raised p-8 ring-1 ring-white/5 text-center text-fg-muted text-sm">
+          <div className="card p-8 text-center text-fg-muted text-sm">
             Nothing on this list yet.
           </div>
         ) : (
           <ol className="space-y-2">
             {(items ?? []).map((item, i) => (
-              <li
-                key={item.id}
-                className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-3 flex gap-3"
-              >
-                <div className="text-display text-3xl text-movie w-10 shrink-0 text-center self-center">
+              <li key={item.id} className="card p-3 flex gap-3">
+                <div className="text-2xl font-bold text-accent w-10 shrink-0 text-center self-center tabular-nums">
                   {i + 1}
                 </div>
                 <Link
@@ -127,16 +125,16 @@ export default async function ListDetailPage({
                     <img
                       src={`https://image.tmdb.org/t/p/w154${item.poster_path}`}
                       alt=""
-                      className="w-16 rounded-md ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+                      className="w-16 rounded-lg ring-1 ring-border object-cover hover:ring-accent/50 transition-colors shadow-card"
                     />
                   ) : (
-                    <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10" />
+                    <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
                   )}
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                    className="font-semibold hover:text-movie"
+                    className="font-semibold hover:text-accent transition-colors"
                   >
                     {item.title}
                   </Link>
@@ -146,7 +144,7 @@ export default async function ListDetailPage({
                     {item.media_type === "tv" ? "TV" : "Movie"}
                   </div>
                   {item.note && (
-                    <p className="mt-1 text-sm text-fg-muted/80">{item.note}</p>
+                    <p className="mt-1 text-sm text-fg-subtle">{item.note}</p>
                   )}
                 </div>
               </li>

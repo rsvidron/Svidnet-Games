@@ -105,7 +105,7 @@ export default function DraggableItems({
 
   if (items.length === 0) {
     return (
-      <div className="rounded-xl bg-bg-raised p-8 ring-1 ring-white/5 text-center text-fg-muted text-sm">
+      <div className="card p-8 text-center text-fg-muted text-sm">
         No picks yet. Search and add your first one below.
       </div>
     );
@@ -113,13 +113,12 @@ export default function DraggableItems({
 
   return (
     <>
-      {error && (
-        <p className="mb-2 text-sm text-wrestling">{error}</p>
-      )}
+      {error && <p className="mb-2 text-sm text-danger">{error}</p>}
       <ol className="space-y-2">
         {items.map((item, i) => {
           const isDragging = dragIndex === i;
-          const isOver = overIndex === i && dragIndex !== null && dragIndex !== i;
+          const isOver =
+            overIndex === i && dragIndex !== null && dragIndex !== i;
           return (
             <li
               key={item.id}
@@ -129,26 +128,25 @@ export default function DraggableItems({
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(i, e)}
               onDragEnd={handleDragEnd}
-              className={`rounded-xl bg-bg-raised ring-1 p-3 flex gap-3 items-start transition
-                ${isDragging ? "opacity-40 ring-movie/50" : "ring-white/5"}
-                ${isOver ? "ring-2 ring-movie bg-movie/5" : ""}
+              className={`rounded-2xl bg-bg-raised ring-1 shadow-card p-3 flex gap-3 items-start transition-colors
+                ${isDragging ? "opacity-40 ring-accent/50" : "ring-border"}
+                ${isOver ? "ring-2 ring-accent bg-accent/5" : ""}
                 ${pending ? "cursor-wait" : "cursor-grab active:cursor-grabbing"}
               `}
             >
               <div
-                className="shrink-0 self-center text-fg-muted/50 hover:text-fg-muted"
+                className="shrink-0 self-center text-fg-subtle hover:text-fg-muted transition-colors"
                 aria-hidden="true"
               >
                 <GripVertical className="w-4 h-4" />
               </div>
-              <div className="text-display text-3xl text-movie w-8 shrink-0 text-center self-center tabular-nums">
+              <div className="text-2xl font-bold text-accent w-8 shrink-0 text-center self-center tabular-nums">
                 {i + 1}
               </div>
               <Link
                 href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
                 aria-label={`Open ${item.title}`}
                 className="shrink-0 self-start"
-                // Don't trigger navigation while dragging.
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
               >
@@ -158,16 +156,16 @@ export default function DraggableItems({
                     src={`https://image.tmdb.org/t/p/w154${item.poster_path}`}
                     alt=""
                     draggable={false}
-                    className="w-16 rounded-md ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+                    className="w-16 rounded-lg ring-1 ring-border object-cover hover:ring-accent/50 transition-colors"
                   />
                 ) : (
-                  <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10" />
+                  <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
                 )}
               </Link>
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                  className="font-semibold hover:text-movie"
+                  className="font-semibold hover:text-accent transition-colors"
                   draggable={false}
                 >
                   {item.title}
@@ -178,7 +176,7 @@ export default function DraggableItems({
                   {item.media_type === "tv" ? "TV" : "Movie"}
                 </div>
                 {item.note && (
-                  <p className="mt-1 text-sm text-fg-muted/80">{item.note}</p>
+                  <p className="mt-1 text-sm text-fg-subtle">{item.note}</p>
                 )}
               </div>
               <button
@@ -186,7 +184,7 @@ export default function DraggableItems({
                 onClick={() => handleRemove(item.id, item.title)}
                 disabled={pending}
                 aria-label={`Remove ${item.title}`}
-                className="shrink-0 self-start p-1 rounded text-fg-muted/50 hover:text-wrestling hover:bg-wrestling/10 disabled:opacity-30"
+                className="shrink-0 self-start p-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -194,7 +192,7 @@ export default function DraggableItems({
           );
         })}
       </ol>
-      <p className="mt-2 text-[11px] text-fg-muted/70">
+      <p className="mt-2 text-[11px] text-fg-subtle">
         Drag a card to reorder. Trash icon removes.
       </p>
     </>

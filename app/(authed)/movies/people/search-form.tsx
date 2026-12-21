@@ -39,19 +39,19 @@ export default function PeopleSearchForm() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Actor, director, writer…"
-            className="w-full rounded-lg bg-bg px-3 py-2 pl-9 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50"
+            className="w-full rounded-lg bg-bg px-3 py-2 pl-9 placeholder:text-fg-subtle"
           />
         </div>
         <button
           type="submit"
           disabled={pending || !query.trim()}
-          className="rounded-sm bg-movie px-4 py-2 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50"
+          className="btn-primary text-sm"
         >
           Search
         </button>
       </form>
 
-      {error && <p className="text-sm text-wrestling">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
 
       {results.length > 0 ? (
         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -59,7 +59,7 @@ export default function PeopleSearchForm() {
             <li key={p.id}>
               <Link
                 href={`/movies/people/${p.id}`}
-                className="block rounded-xl bg-bg-raised p-3 ring-1 ring-white/5 hover:ring-movie/50 transition"
+                className="card p-3 block hover:ring-accent/40 hover:bg-bg-hover transition-colors"
               >
                 <div className="flex gap-3 items-start">
                   {p.profile_path ? (
@@ -67,22 +67,24 @@ export default function PeopleSearchForm() {
                     <img
                       src={`https://image.tmdb.org/t/p/w92${p.profile_path}`}
                       alt=""
-                      className="w-12 h-12 rounded-full object-cover ring-1 ring-white/10 shrink-0"
+                      className="w-12 h-12 rounded-full object-cover ring-1 ring-border shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-full bg-bg ring-1 ring-white/10 shrink-0" />
+                    <div className="w-12 h-12 rounded-full bg-accent/15 ring-1 ring-border shrink-0 flex items-center justify-center text-accent text-sm font-semibold">
+                      {p.name.slice(0, 1).toUpperCase()}
+                    </div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold truncate">{p.name}</div>
                     {p.known_for_department && (
-                      <div className="text-[10px] uppercase tracking-wider text-fg-muted">
+                      <div className="text-[10px] uppercase tracking-wider text-fg-muted font-medium mt-0.5">
                         {p.known_for_department}
                       </div>
                     )}
                   </div>
                 </div>
                 {p.known_for_titles.length > 0 && (
-                  <div className="mt-2 text-xs text-fg-muted line-clamp-2">
+                  <div className="mt-2 text-xs text-fg-subtle line-clamp-2">
                     {p.known_for_titles.join(" · ")}
                   </div>
                 )}
@@ -91,7 +93,7 @@ export default function PeopleSearchForm() {
           ))}
         </ul>
       ) : searched && !pending ? (
-        <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+        <div className="card p-8 text-center text-sm text-fg-muted">
           No one found. Try a different spelling.
         </div>
       ) : null}

@@ -27,9 +27,9 @@ export default function NewListForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <label className="block space-y-1">
-        <span className="text-sm text-fg-muted">
-          Title <span className="text-movie">*</span>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-medium text-fg-muted">
+          Title <span className="text-danger">*</span>
         </span>
         <input
           type="text"
@@ -40,8 +40,8 @@ export default function NewListForm() {
           className={inputCls}
         />
       </label>
-      <label className="block space-y-1">
-        <span className="text-sm text-fg-muted">Description</span>
+      <label className="block space-y-1.5">
+        <span className="text-xs font-medium text-fg-muted">Description</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -55,37 +55,39 @@ export default function NewListForm() {
         <button
           type="button"
           onClick={() => setIsPublic(true)}
-          className={`rounded-lg px-4 py-3 ring-1 transition text-left ${
+          className={`rounded-xl px-4 py-3 ring-1 transition-colors text-left ${
             isPublic
-              ? "bg-movie/15 ring-movie"
-              : "bg-bg-raised ring-white/10 hover:ring-white/20"
+              ? "bg-accent/10 ring-accent/60 text-fg"
+              : "bg-bg-raised ring-border hover:ring-border-strong hover:bg-bg-hover text-fg-muted hover:text-fg"
           }`}
         >
           <Globe2 className="w-4 h-4 mb-1" />
           <div className="text-sm font-semibold">Public</div>
-          <div className="text-xs text-fg-muted">Anyone signed in can see.</div>
+          <div className="text-xs text-fg-muted mt-0.5">
+            Anyone signed in can see.
+          </div>
         </button>
         <button
           type="button"
           onClick={() => setIsPublic(false)}
-          className={`rounded-lg px-4 py-3 ring-1 transition text-left ${
+          className={`rounded-xl px-4 py-3 ring-1 transition-colors text-left ${
             !isPublic
-              ? "bg-bg-raised ring-white/40"
-              : "bg-bg-raised ring-white/10 hover:ring-white/20"
+              ? "bg-accent/10 ring-accent/60 text-fg"
+              : "bg-bg-raised ring-border hover:ring-border-strong hover:bg-bg-hover text-fg-muted hover:text-fg"
           }`}
         >
           <Lock className="w-4 h-4 mb-1" />
           <div className="text-sm font-semibold">Private</div>
-          <div className="text-xs text-fg-muted">Just you for now.</div>
+          <div className="text-xs text-fg-muted mt-0.5">Just you for now.</div>
         </button>
       </div>
 
-      {error && <p className="text-sm text-wrestling">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
 
       <button
         type="submit"
         disabled={pending || !title.trim()}
-        className="w-full rounded-sm bg-movie px-5 py-3 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50 transition-opacity"
+        className="btn-primary w-full py-3"
       >
         {pending ? "Creating…" : "Create list"}
       </button>
@@ -94,4 +96,4 @@ export default function NewListForm() {
 }
 
 const inputCls =
-  "w-full rounded-lg bg-bg-raised px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50";
+  "w-full rounded-lg bg-bg-raised px-3 py-2 placeholder:text-fg-subtle";

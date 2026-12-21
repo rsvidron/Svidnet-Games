@@ -110,14 +110,11 @@ export default async function LibraryPage({
       </Link>
 
       <header>
-        <div className="inline-block mb-2 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight flex items-center gap-3">
+          <Library className="w-7 h-7 text-accent" />
           Your library
-        </div>
-        <h1 className="text-display text-4xl sm:text-5xl leading-none">
-          <Library className="w-8 h-8 inline -mt-2 mr-2 text-movie" />
-          Watchlist &amp; Reviews
         </h1>
-        <p className="text-fg-muted mt-2 text-sm">
+        <p className="text-fg-muted mt-1 text-sm">
           Track what you want to watch, what you&apos;ve seen, and how you
           rated it. Private to you.
         </p>
@@ -137,21 +134,23 @@ export default async function LibraryPage({
                   ? "/movies/library"
                   : `/movies/library?status=${f}`
               }
-              className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full ring-1 transition ${
+              className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full ring-1 transition-colors ${
                 isOn
-                  ? "bg-movie/15 ring-movie text-movie"
-                  : "bg-bg-raised ring-white/10 text-fg-muted hover:ring-white/30"
+                  ? "bg-accent/15 ring-accent/60 text-accent-soft"
+                  : "bg-bg-raised ring-border text-fg-muted hover:ring-border-strong hover:text-fg"
               }`}
             >
-              <span>{filterLabels[f]}</span>
-              <span className="text-[10px] opacity-70">{counts[f]}</span>
+              <span className="font-medium">{filterLabels[f]}</span>
+              <span className="text-[10px] opacity-70 tabular-nums">
+                {counts[f]}
+              </span>
             </Link>
           );
         })}
       </div>
 
       {reviews.length === 0 ? (
-        <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+        <div className="card p-8 text-center text-sm text-fg-muted">
           {filter === ALL_FILTER
             ? "Nothing here yet. Add something via search above."
             : `No titles in ${filterLabels[filter].toLowerCase()}.`}

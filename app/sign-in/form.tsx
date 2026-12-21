@@ -29,22 +29,23 @@ export default function SignInForm() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <button
         onClick={signInWithGoogle}
         disabled={loading}
-        className="w-full inline-flex items-center justify-center gap-3 rounded-lg bg-white py-2.5 font-semibold text-gray-900 hover:bg-gray-100 disabled:opacity-50 transition-colors"
+        className="w-full inline-flex items-center justify-center gap-3 rounded-lg bg-white py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-100 disabled:opacity-50 transition-colors"
       >
         <GoogleIcon className="w-5 h-5" />
         {loading ? "Redirecting…" : "Continue with Google"}
       </button>
       {error && (
-        <p className="text-wrestling text-sm">
+        <p className="text-danger text-sm rounded-lg bg-danger/10 ring-1 ring-danger/30 px-3 py-2">
           {friendly(error)}
         </p>
       )}
-      <p className="text-xs text-fg-muted pt-2">
-        Only invited Google accounts can sign in. If you weren&apos;t invited, reach out and we&apos;ll add you.
+      <p className="text-xs text-fg-subtle pt-1 leading-relaxed">
+        Only invited Google accounts can sign in. If you weren&apos;t invited,
+        reach out and we&apos;ll add you.
       </p>
     </div>
   );

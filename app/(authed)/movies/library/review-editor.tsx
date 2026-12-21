@@ -36,15 +36,15 @@ function categoryAverage(
 const statusLabels: Record<Status, { text: string; chipClass: string }> = {
   watchlist: {
     text: "Watchlist",
-    chipClass: "bg-bg ring-white/10 text-fg-muted",
+    chipClass: "bg-bg-muted ring-border text-fg",
   },
   watched: {
     text: "Watched",
-    chipClass: "bg-movie/15 ring-movie/40 text-movie",
+    chipClass: "bg-accent/15 ring-accent/40 text-accent-soft",
   },
   dropped: {
     text: "Dropped",
-    chipClass: "bg-wrestling/10 ring-wrestling/30 text-wrestling",
+    chipClass: "bg-danger/10 ring-danger/30 text-danger",
   },
 };
 
@@ -130,7 +130,7 @@ export default function ReviewCard({
   const titleHref = `/movies/title/${review.media_type}/${review.tmdb_id}`;
 
   return (
-    <div className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-3 flex gap-3">
+    <div className="card p-3 flex gap-3">
       <Link
         href={titleHref}
         aria-label={`Open ${review.title}`}
@@ -141,10 +141,10 @@ export default function ReviewCard({
           <img
             src={`https://image.tmdb.org/t/p/w154${review.poster_path}`}
             alt=""
-            className="w-16 rounded-md ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+            className="w-16 rounded-lg ring-1 ring-border object-cover hover:ring-accent/50 transition-colors shadow-card"
           />
         ) : (
-          <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10" />
+          <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
         )}
       </Link>
       <div className="flex-1 min-w-0">
@@ -152,7 +152,7 @@ export default function ReviewCard({
           <div className="min-w-0">
             <Link
               href={titleHref}
-              className="font-semibold truncate block hover:text-movie"
+              className="font-semibold truncate block hover:text-accent transition-colors"
             >
               {review.title}
             </Link>
@@ -162,9 +162,9 @@ export default function ReviewCard({
             </div>
           </div>
           {!editing && (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ring-1 ${chip.chipClass}`}
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ring-1 font-medium ${chip.chipClass}`}
               >
                 {chip.text}
               </span>
@@ -175,8 +175,8 @@ export default function ReviewCard({
                 </span>
               )}
               {status === "watched" && savedAverage !== null && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] text-movie font-semibold">
-                  <Star className="w-3 h-3 fill-movie" />
+                <span className="inline-flex items-center gap-0.5 text-[10px] text-accent-soft font-semibold">
+                  <Star className="w-3 h-3 fill-accent" />
                   {savedAverage.toFixed(1)}
                 </span>
               )}
@@ -195,10 +195,10 @@ export default function ReviewCard({
                     key={s}
                     type="button"
                     onClick={() => setStatus(s)}
-                    className={`text-xs px-2 py-1 rounded-full ring-1 transition ${
+                    className={`text-xs px-2.5 py-1 rounded-full ring-1 transition-colors font-medium ${
                       isOn
                         ? statusLabels[s].chipClass
-                        : "bg-bg ring-white/10 text-fg-muted hover:ring-white/30"
+                        : "bg-bg-muted ring-border text-fg-muted hover:ring-border-strong hover:text-fg"
                     }`}
                   >
                     {statusLabels[s].text}
@@ -210,7 +210,7 @@ export default function ReviewCard({
             {/* Overall star rating (only for watched) */}
             {status === "watched" && (
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+                <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1 font-medium">
                   Overall
                 </div>
                 <div
@@ -247,11 +247,11 @@ export default function ReviewCard({
             {status === "watched" && categories.length > 0 && (
               <div>
                 <div className="flex items-baseline justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-fg-muted">
+                  <span className="text-[10px] uppercase tracking-wider text-fg-muted font-medium">
                     Categories
                   </span>
                   {liveAverage !== null && (
-                    <span className="text-[10px] text-movie">
+                    <span className="text-[10px] text-accent-soft">
                       Avg&nbsp;
                       <span className="font-semibold">
                         {liveAverage.toFixed(1)}
@@ -286,7 +286,7 @@ export default function ReviewCard({
                                   }))
                                 }
                                 className={`text-base leading-none ${
-                                  filled ? "text-movie" : "text-fg-muted/30"
+                                  filled ? "text-accent" : "text-fg-subtle/60"
                                 } hover:scale-110 transition-transform`}
                               >
                                 ★
@@ -312,17 +312,17 @@ export default function ReviewCard({
               rows={2}
               maxLength={2000}
               placeholder="Notes (optional)"
-              className="w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie text-sm placeholder:text-fg-muted/50"
+              className="w-full rounded-lg bg-bg px-3 py-2 text-sm placeholder:text-fg-subtle"
             />
 
-            {error && <p className="text-xs text-wrestling">{error}</p>}
+            {error && <p className="text-xs text-danger">{error}</p>}
 
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={handleDelete}
                 disabled={pending}
-                className="inline-flex items-center gap-1 text-xs text-wrestling hover:bg-wrestling/10 px-2 py-1 rounded disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-xs text-danger hover:bg-danger/10 px-2 py-1 rounded transition-colors disabled:opacity-50"
               >
                 <Trash2 className="w-3 h-3" /> Delete
               </button>
@@ -331,7 +331,7 @@ export default function ReviewCard({
                   type="button"
                   onClick={handleCancel}
                   disabled={pending}
-                  className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg px-2 py-1 rounded"
+                  className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg px-2 py-1 rounded transition-colors"
                 >
                   <X className="w-3 h-3" /> Cancel
                 </button>
@@ -339,7 +339,7 @@ export default function ReviewCard({
                   type="button"
                   onClick={handleSave}
                   disabled={pending}
-                  className="inline-flex items-center gap-1 rounded-sm bg-movie px-3 py-1.5 text-xs text-display tracking-poster text-black hover:opacity-90 disabled:opacity-50"
+                  className="btn-primary text-xs px-3 py-1.5"
                 >
                   <Check className="w-3 h-3" /> Save
                 </button>
@@ -356,9 +356,9 @@ export default function ReviewCard({
                     className="inline-flex items-center gap-1 text-[11px]"
                   >
                     <span className="text-fg-muted">{name}</span>
-                    <span className="text-movie">
+                    <span className="text-accent-soft">
                       {"★".repeat(score ?? 0)}
-                      <span className="text-fg-muted/30">
+                      <span className="text-fg-subtle/60">
                         {"★".repeat(5 - (score ?? 0))}
                       </span>
                     </span>
@@ -367,14 +367,14 @@ export default function ReviewCard({
               </div>
             )}
             {review.review_text && (
-              <p className="mt-2 text-sm text-fg-muted/80 line-clamp-2">
+              <p className="mt-2 text-sm text-fg-subtle line-clamp-2">
                 {review.review_text}
               </p>
             )}
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="mt-2 inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
+              className="mt-2 inline-flex items-center gap-1 text-xs text-fg-muted hover:text-accent transition-colors"
             >
               <Pencil className="w-3 h-3" /> Edit
             </button>
