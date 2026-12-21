@@ -274,7 +274,10 @@ export default async function TitlePage({ params }: { params: Params }) {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-6 min-w-0">
+          {/* Main column — on mobile, ordered AFTER the sidebar so the
+              Plex availability card, Review controls and Add-to-list
+              land above the fold. Desktop keeps main-left / aside-right. */}
+          <div className="space-y-6 min-w-0 order-2 lg:order-1">
             {title.overview && (
               <section>
                 <h2 className="text-display text-xs tracking-poster text-fg-muted mb-2">
@@ -411,8 +414,11 @@ export default async function TitlePage({ params }: { params: Params }) {
             )}
           </div>
 
-          {/* Right-column sidebar: user library controls + off-site links */}
-          <aside className="space-y-4">
+          {/* Right-column sidebar: user library controls + off-site links.
+              order-1 lg:order-2 so on mobile these jump above the long
+              main column (overview, cast, trailer) — these are the primary
+              actions on a title page. */}
+          <aside className="space-y-4 order-1 lg:order-2">
             <PlexStatus
               tmdbId={Number(title.tmdb_id)}
               mediaType={title.media_type}
