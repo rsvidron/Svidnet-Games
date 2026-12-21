@@ -186,12 +186,12 @@ function SectionHead({
   action: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-3">
-      <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
+    <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2 min-w-0">
         {icon}
-        {title}
+        <span className="truncate">{title}</span>
       </h2>
-      {action}
+      <div className="shrink-0">{action}</div>
     </div>
   );
 }

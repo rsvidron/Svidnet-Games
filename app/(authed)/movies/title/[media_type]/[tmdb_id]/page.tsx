@@ -183,7 +183,7 @@ export default async function TitlePage({ params }: { params: Params }) {
           <img
             src={backdrop}
             alt=""
-            className="w-full h-72 sm:h-[26rem] object-cover"
+            className="w-full h-48 sm:h-[26rem] object-cover"
           />
         )}
         <div
@@ -191,33 +191,36 @@ export default async function TitlePage({ params }: { params: Params }) {
         />
       </div>
 
-      <div className={`px-4 sm:px-6 lg:px-8 ${backdrop ? "-mt-48 sm:-mt-64" : "pt-4"} relative`}>
+      <div className={`px-4 sm:px-6 lg:px-8 ${backdrop ? "-mt-28 sm:-mt-64" : "pt-4"} relative`}>
         <Link
           href="/movies"
-          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-6"
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-4 sm:mb-6"
         >
           <ChevronLeft className="w-4 h-4" />
           Back
         </Link>
 
-        <div className="flex flex-col sm:flex-row gap-6 items-start">
+        {/* Mobile: poster + title side-by-side so the fold reaches the
+            action chip without the poster eating the whole viewport. Desktop
+            keeps the roomier side-by-side layout with a larger poster. */}
+        <div className="flex flex-row sm:flex-row gap-4 sm:gap-6 items-start">
           {poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={poster}
               alt=""
-              className="w-36 sm:w-48 rounded-xl ring-1 ring-border shrink-0 shadow-card"
+              className="w-24 sm:w-48 rounded-xl ring-1 ring-border shrink-0 shadow-card"
             />
           ) : (
-            <div className="w-36 sm:w-48 aspect-[2/3] bg-bg-raised rounded-xl ring-1 ring-border shrink-0" />
+            <div className="w-24 sm:w-48 aspect-[2/3] bg-bg-raised rounded-xl ring-1 ring-border shrink-0" />
           )}
 
-          <div className="min-w-0 flex-1 space-y-3">
+          <div className="min-w-0 flex-1 space-y-2 sm:space-y-3">
             <div className="chip bg-accent/15 text-accent-soft ring-accent/30">
               <Icon className="w-3 h-3" />
               {title.media_type === "tv" ? "TV Series" : "Movie"}
             </div>
-            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+            <h1 className="text-2xl sm:text-5xl font-semibold tracking-tight leading-tight">
               {title.title}
             </h1>
             {title.original_title && (
