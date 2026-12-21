@@ -4,6 +4,24 @@ import { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { GripVertical, Trash2 } from "lucide-react";
+import {
+  DndContext,
+  DragEndEvent,
+  PointerSensor,
+  TouchSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  closestCenter,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { reorderListItems, removeItem } from "./actions";
 
 export type DraggableItem = {
@@ -26,47 +44,32 @@ export default function DraggableItems({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [items, setItems] = useState<DraggableItem[]>(initialItems);
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Keep a snapshot so we can roll back if the server rejects a reorder.
+  // Snapshot for rollback if the server rejects a reorder.
   const lastSavedRef = useRef<DraggableItem[]>(initialItems);
 
-  function handleDragStart(i: number, e: React.DragEvent) {
-    setDragIndex(i);
-    e.dataTransfer.effectAllowed = "move";
-    // Firefox needs any dataTransfer data to fire the drop event.
-    e.dataTransfer.setData("text/plain", items[i].id);
-  }
+  // TouchSensor with a short press delay — avoids hijacking a tap on
+  // the title link while still being quick to start a drag.
+  // PointerSensor covers mouse + trackpad; activation distance stops
+  // accidental drags when the user meant to click.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 150, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
-  function handleDragOver(i: number, e: React.DragEvent) {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (dragIndex !== null && i !== overIndex) setOverIndex(i);
-  }
-
-  function handleDragLeave() {
-    setOverIndex(null);
-  }
-
-  function handleDrop(target: number, e: React.DragEvent) {
-    e.preventDefault();
-    const from = dragIndex;
-    setDragIndex(null);
-    setOverIndex(null);
-    if (from === null || from === target) return;
-
-    const next = items.slice();
-    const [moved] = next.splice(from, 1);
-    next.splice(target, 0, moved);
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const from = items.findIndex((i) => i.id === active.id);
+    const to = items.findIndex((i) => i.id === over.id);
+    if (from === -1 || to === -1) return;
+    const next = arrayMove(items, from, to);
     setItems(next);
     commitReorder(next);
-  }
-
-  function handleDragEnd() {
-    setDragIndex(null);
-    setOverIndex(null);
   }
 
   function commitReorder(nextItems: DraggableItem[]) {
@@ -114,92 +117,132 @@ export default function DraggableItems({
   return (
     <>
       {error && <p className="mb-2 text-sm text-danger">{error}</p>}
-      <ol className="space-y-1.5 sm:space-y-2">
-        {items.map((item, i) => {
-          const isDragging = dragIndex === i;
-          const isOver =
-            overIndex === i && dragIndex !== null && dragIndex !== i;
-          return (
-            <li
-              key={item.id}
-              draggable
-              onDragStart={(e) => handleDragStart(i, e)}
-              onDragOver={(e) => handleDragOver(i, e)}
-              onDragLeave={handleDragLeave}
-              onDrop={(e) => handleDrop(i, e)}
-              onDragEnd={handleDragEnd}
-              className={`rounded-xl sm:rounded-2xl bg-bg-raised ring-1 shadow-card p-2 sm:p-3 flex gap-2 sm:gap-3 items-center sm:items-start transition-colors
-                ${isDragging ? "opacity-40 ring-accent/50" : "ring-border"}
-                ${isOver ? "ring-2 ring-accent bg-accent/5" : ""}
-                ${pending ? "cursor-wait" : "cursor-grab active:cursor-grabbing"}
-              `}
-            >
-              <div
-                className="shrink-0 self-center text-fg-subtle hover:text-fg-muted transition-colors"
-                aria-hidden="true"
-              >
-                <GripVertical className="w-4 h-4" />
-              </div>
-              <div className="text-lg sm:text-2xl font-bold text-accent w-6 sm:w-8 shrink-0 text-center self-center tabular-nums">
-                {i + 1}
-              </div>
-              {/* Poster — hidden on mobile editing so more rows fit on
-                  screen; the viewer (non-owner) still sees them. */}
-              <Link
-                href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                aria-label={`Open ${item.title}`}
-                className="hidden sm:block shrink-0 self-start"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-              >
-                {item.poster_path ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`https://image.tmdb.org/t/p/w154${item.poster_path}`}
-                    alt=""
-                    draggable={false}
-                    className="w-16 rounded-lg ring-1 ring-border object-cover hover:ring-accent/50 transition-colors"
-                  />
-                ) : (
-                  <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
-                )}
-              </Link>
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                  className="font-semibold hover:text-accent transition-colors text-sm sm:text-base line-clamp-1 sm:line-clamp-none"
-                  draggable={false}
-                >
-                  {item.title}
-                </Link>
-                {/* Metadata + note hidden on mobile editing to keep rows short. */}
-                <div className="hidden sm:block text-xs text-fg-muted mt-0.5">
-                  {item.release_year ?? ""}
-                  {item.release_year ? " · " : ""}
-                  {item.media_type === "tv" ? "TV" : "Movie"}
-                </div>
-                {item.note && (
-                  <p className="hidden sm:block mt-1 text-sm text-fg-subtle">
-                    {item.note}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => handleRemove(item.id, item.title)}
-                disabled={pending}
-                aria-label={`Remove ${item.title}`}
-                className="shrink-0 self-center sm:self-start p-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
+        <SortableContext
+          items={items.map((i) => i.id)}
+          strategy={verticalListSortingStrategy}
+        >
+          <ol className="space-y-1.5 sm:space-y-2">
+            {items.map((item, i) => (
+              <SortableRow
+                key={item.id}
+                item={item}
+                index={i}
+                pending={pending}
+                onRemove={() => handleRemove(item.id, item.title)}
+              />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
       <p className="mt-2 text-[11px] text-fg-subtle">
         Drag a card to reorder. Trash icon removes.
       </p>
     </>
+  );
+}
+
+function SortableRow({
+  item,
+  index,
+  pending,
+  onRemove,
+}: {
+  item: DraggableItem;
+  index: number;
+  pending: boolean;
+  onRemove: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: item.id });
+
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.4 : 1,
+    // Touch devices need the browser to know this element is the drag
+    // target; otherwise the OS scrolls the page instead.
+    touchAction: "none",
+  };
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`rounded-xl sm:rounded-2xl bg-bg-raised ring-1 shadow-card p-2 sm:p-3 flex gap-2 sm:gap-3 items-center sm:items-start transition-colors
+        ${isDragging ? "ring-accent/50 z-10" : "ring-border"}
+        ${pending ? "cursor-wait" : ""}
+      `}
+    >
+      {/* Grip handle is the drag target. Bigger tap area on mobile. */}
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        aria-label={`Reorder ${item.title}`}
+        className="shrink-0 self-center text-fg-subtle hover:text-fg-muted transition-colors p-2 -m-2 touch-none cursor-grab active:cursor-grabbing"
+      >
+        <GripVertical className="w-5 h-5" />
+      </button>
+      <div className="text-lg sm:text-2xl font-bold text-accent w-6 sm:w-8 shrink-0 text-center self-center tabular-nums">
+        {index + 1}
+      </div>
+      {/* Poster — hidden on mobile editing so more rows fit on screen;
+          the viewer (non-owner) still sees them. */}
+      <Link
+        href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
+        aria-label={`Open ${item.title}`}
+        className="hidden sm:block shrink-0 self-start"
+      >
+        {item.poster_path ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`https://image.tmdb.org/t/p/w154${item.poster_path}`}
+            alt=""
+            className="w-16 rounded-lg ring-1 ring-border object-cover hover:ring-accent/50 transition-colors"
+          />
+        ) : (
+          <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
+        )}
+      </Link>
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
+          className="font-semibold hover:text-accent transition-colors text-sm sm:text-base line-clamp-1 sm:line-clamp-none"
+        >
+          {item.title}
+        </Link>
+        {/* Metadata + note hidden on mobile editing to keep rows short. */}
+        <div className="hidden sm:block text-xs text-fg-muted mt-0.5">
+          {item.release_year ?? ""}
+          {item.release_year ? " · " : ""}
+          {item.media_type === "tv" ? "TV" : "Movie"}
+        </div>
+        {item.note && (
+          <p className="hidden sm:block mt-1 text-sm text-fg-subtle">
+            {item.note}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRemove}
+        disabled={pending}
+        aria-label={`Remove ${item.title}`}
+        className="shrink-0 self-center sm:self-start p-2 -m-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
+      >
+        <Trash2 className="w-4 h-4" />
+      </button>
+    </li>
   );
 }
