@@ -28,18 +28,25 @@ export default async function EventDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
+  const { id: idOrSlug } = await params;
   const supabase = await createClient();
   const user = await getUser();
 
+  // Route param may be either the event UUID or its URL slug. UUIDs
+  // match a strict 8-4-4-4-12 pattern; anything else is treated as a
+  // slug lookup.
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    idOrSlug
+  );
   const { data: event } = await supabase
     .from("wrestling_events")
     .select(
       "id, title, description, image_url, event_date, lock_at, is_graded"
     )
-    .eq("id", id)
-    .single();
+    .eq(isUuid ? "id" : "slug", idOrSlug)
+    .maybeSingle();
   if (!event) notFound();
+  const id = event.id;
 
   const { data: questionsRaw } = await supabase
     .from("wrestling_questions")

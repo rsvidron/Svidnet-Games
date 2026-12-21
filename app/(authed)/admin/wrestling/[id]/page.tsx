@@ -23,7 +23,7 @@ export default async function AdminEventPage({
   const { data: event } = await supabase
     .from("wrestling_events")
     .select(
-      "id, title, description, image_url, event_date, lock_at, is_graded"
+      "id, slug, title, description, image_url, event_date, lock_at, is_graded"
     )
     .eq("id", id)
     .single();
@@ -83,7 +83,7 @@ export default async function AdminEventPage({
           Back to admin
         </Link>
         <Link
-          href={`/wrestling/${event.id}`}
+          href={`/wrestling/${event.slug ?? event.id}`}
           className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
         >
           Public view

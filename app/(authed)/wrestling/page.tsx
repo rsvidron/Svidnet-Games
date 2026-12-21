@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 type EventRow = {
   id: string;
+  slug: string;
   title: string;
   description: string | null;
   image_url: string | null;
@@ -20,7 +21,7 @@ export default async function WrestlingPage() {
   const supabase = await createClient();
   const { data: events } = await supabase
     .from("wrestling_events")
-    .select("id, title, description, image_url, event_date, lock_at, is_graded")
+    .select("id, slug, title, description, image_url, event_date, lock_at, is_graded")
     .order("event_date", { ascending: true, nullsFirst: false });
 
   const user = await getUser();
@@ -112,7 +113,7 @@ function EventCard({
   const dimmed = variant === "past";
   return (
     <Link
-      href={`/wrestling/${event.id}`}
+      href={`/wrestling/${event.slug}`}
       className={`group relative block rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-wrestling/60 transition ${
         dimmed ? "opacity-75 hover:opacity-100" : ""
       }`}

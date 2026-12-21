@@ -22,6 +22,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { slugify, uniqueSlug } from "@/lib/slug";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,7 @@ const BodySchema = z
     lock_at: z.string().datetime().nullable().optional(),
     is_graded: z.boolean().optional(),
     clear_correct_answers: z.boolean().optional(),
+    slug: z.string().min(1).max(120).optional(),
   })
   .refine(
     (b) =>
@@ -43,7 +45,8 @@ const BodySchema = z
       b.event_date !== undefined ||
       b.lock_at !== undefined ||
       b.is_graded !== undefined ||
-      b.clear_correct_answers !== undefined,
+      b.clear_correct_answers !== undefined ||
+      b.slug !== undefined,
     { message: "Nothing to update." }
   );
 
@@ -109,6 +112,22 @@ export async function PATCH(
   if (b.event_date !== undefined) update.event_date = b.event_date;
   if (b.lock_at !== undefined) update.lock_at = b.lock_at;
   if (b.is_graded !== undefined) update.is_graded = b.is_graded;
+  if (b.slug !== undefined) {
+    // Caller-provided slug: run it through slugify so we never store
+    // something that won't fit in a URL, then enforce uniqueness
+    // against OTHER events (same event keeping its own slug is fine).
+    const normalized = slugify(b.slug);
+    const picked = await uniqueSlug(normalized, async (candidate) => {
+      const { data: clash } = await supabase
+        .from("wrestling_events")
+        .select("id")
+        .eq("slug", candidate)
+        .neq("id", eventId)
+        .maybeSingle();
+      return !!clash;
+    });
+    update.slug = picked;
+  }
 
   let cleared = 0;
   if (b.clear_correct_answers) {
@@ -126,12 +145,13 @@ export async function PATCH(
     cleared = cleared_rows?.length ?? 0;
   }
 
+  let finalSlug: string | null = null;
   if (Object.keys(update).length > 0) {
     const { data: event, error } = await supabase
       .from("wrestling_events")
       .update(update)
       .eq("id", eventId)
-      .select("id, title, lock_at, is_graded")
+      .select("id, title, slug, lock_at, is_graded")
       .single();
     if (error || !event) {
       return NextResponse.json(
@@ -139,14 +159,23 @@ export async function PATCH(
         { status: 404 }
       );
     }
+    finalSlug = event.slug;
+  } else {
+    const { data: event } = await supabase
+      .from("wrestling_events")
+      .select("slug")
+      .eq("id", eventId)
+      .maybeSingle();
+    finalSlug = event?.slug ?? null;
   }
 
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
   return NextResponse.json({
     ok: true,
     event_id: eventId,
+    slug: finalSlug,
     updated_fields: Object.keys(update),
     winners_cleared: cleared,
-    public_url: site ? `${site}/wrestling/${eventId}` : null,
+    public_url: site && finalSlug ? `${site}/wrestling/${finalSlug}` : null,
   });
 }

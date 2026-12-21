@@ -31,6 +31,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { uniqueSlug } from "@/lib/slug";
 
 export const runtime = "nodejs";
 
@@ -135,17 +136,27 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const slug = await uniqueSlug(data.title, async (candidate) => {
+    const { data: row } = await supabase
+      .from("wrestling_events")
+      .select("id")
+      .eq("slug", candidate)
+      .maybeSingle();
+    return !!row;
+  });
+
   const { data: event, error: insertErr } = await supabase
     .from("wrestling_events")
     .insert({
       title: data.title,
+      slug,
       description: data.description || null,
       image_url: data.image_url || null,
       event_date: data.event_date || null,
       lock_at: data.lock_at || null,
       is_graded: data.is_graded ?? false,
     })
-    .select("id")
+    .select("id, slug")
     .single();
   if (insertErr || !event) {
     return NextResponse.json(
@@ -183,8 +194,9 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     event_id: event.id,
+    slug: event.slug,
     admin_url: site ? `${site}/admin/wrestling/${event.id}` : null,
-    public_url: site ? `${site}/wrestling/${event.id}` : null,
+    public_url: site ? `${site}/wrestling/${event.slug}` : null,
     question_count: rows.length,
   });
 }
