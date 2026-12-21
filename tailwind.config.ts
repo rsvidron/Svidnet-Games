@@ -21,11 +21,13 @@ const config: Config = {
           DEFAULT: "#262a36",
           strong: "#363b4a",
         },
-        // Primary UI accent — indigo, à la Overseerr.
+        // Primary UI accent — brand orange, pulled from the logo
+        // (octagon star + play triangle + underline-E). Was indigo
+        // before the brand mark landed.
         accent: {
-          DEFAULT: "#6366f1",
-          strong: "#4f46e5",
-          soft: "#818cf8",
+          DEFAULT: "#f08a1a",
+          strong: "#d97112",
+          soft: "#f8a855",
         },
         // Semantic colors.
         success: "#10b981",
@@ -55,11 +57,11 @@ const config: Config = {
       },
       boxShadow: {
         card: "0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 4px 16px -4px rgba(0, 0, 0, 0.4)",
-        pop: "0 10px 32px -8px rgba(99, 102, 241, 0.35)",
+        pop: "0 10px 32px -8px rgba(240, 138, 26, 0.38)",
       },
       backgroundImage: {
         "poster-fallback":
-          "linear-gradient(135deg, #312e81 0%, #6366f1 60%, #22d3ee 120%)",
+          "linear-gradient(135deg, #5a2b00 0%, #f08a1a 60%, #ffcf6b 120%)",
         "hero-fade":
           "linear-gradient(to bottom, rgba(13,15,20,0) 0%, rgba(13,15,20,0.55) 55%, rgba(13,15,20,0.95) 85%, #0d0f14 100%)",
       },

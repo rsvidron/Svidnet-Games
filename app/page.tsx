@@ -20,15 +20,15 @@ export default async function HomePage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden flex items-center justify-center p-4 sm:p-6">
-      {/* Backdrop — a warm brand-orange wash up top (tying to the logo
-          star / play triangle) and a cooler indigo pool lower-left for
-          movies. Red for wrestling sits inside the card instead. */}
+      {/* Backdrop — two brand glows: orange up top (the logo accent,
+          now also the Movies UI accent) and red lower-right for
+          Wrestling. Keeps the page black-orange-white end to end. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(55% 45% at 50% 15%, rgba(242,139,43,0.20) 0%, rgba(242,139,43,0) 70%), radial-gradient(55% 50% at 15% 85%, rgba(99,102,241,0.18) 0%, rgba(99,102,241,0) 70%), radial-gradient(45% 45% at 90% 85%, rgba(239,43,43,0.14) 0%, rgba(239,43,43,0) 70%)",
+            "radial-gradient(60% 50% at 30% 15%, rgba(240,138,26,0.22) 0%, rgba(240,138,26,0) 70%), radial-gradient(55% 50% at 85% 85%, rgba(239,43,43,0.18) 0%, rgba(239,43,43,0) 70%)",
         }}
       />
 
