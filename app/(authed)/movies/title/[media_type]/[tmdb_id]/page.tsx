@@ -5,6 +5,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { tmdbGetTitle } from "@/lib/tmdb";
 import TitleReview from "./title-review";
 import AddToListPicker from "./add-to-list";
+import PlexStatus from "./plex-status";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,19 @@ export default async function TitlePage({ params }: { params: Params }) {
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
   const categories = catRows ?? [];
+
+  // Plex-request permissions for this viewer.
+  let canRequestPlex = false;
+  let canManualSearch = false;
+  if (user) {
+    const { data: perm } = await supabase
+      .from("profiles")
+      .select("can_request_plex, can_manual_search")
+      .eq("id", user.id)
+      .single();
+    canRequestPlex = !!perm?.can_request_plex;
+    canManualSearch = !!perm?.can_manual_search;
+  }
 
   // Ranked lists that include this title (RLS already hides private ones
   // the user shouldn't see).
@@ -396,6 +410,12 @@ export default async function TitlePage({ params }: { params: Params }) {
 
           {/* Right-column sidebar: user library controls + off-site links */}
           <aside className="space-y-4">
+            <PlexStatus
+              tmdbId={Number(title.tmdb_id)}
+              mediaType={title.media_type}
+              canRequest={canRequestPlex}
+              canManualSearch={canManualSearch}
+            />
             <TitleReview
               userSignedIn={!!user}
               initial={review}

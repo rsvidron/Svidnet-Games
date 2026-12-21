@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, ArrowRight, Film, Trophy, Star } from "lucide-react";
+import { Plus, ArrowRight, Film, Trophy, Star, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -148,6 +148,27 @@ export default async function AdminHomePage() {
           <p className="text-sm text-fg-muted">
             Dimensions users score a movie on (Story, Acting, Visuals…). 1–5
             stars each, under the overall rating.
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <SectionHead
+          title="Users"
+          icon={<Users className="w-4 h-4 text-accent" />}
+          action={
+            <Link
+              href="/admin/users"
+              className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-accent transition-colors"
+            >
+              Manage <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          }
+        />
+        <div className="card p-4">
+          <p className="text-sm text-fg-muted">
+            Promote admins, grant Plex request access, and the manual release
+            picker for power users.
           </p>
         </div>
       </section>
