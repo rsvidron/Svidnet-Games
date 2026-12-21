@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { REACTION_EMOJIS } from "./constants";
 
 const AnswerSchema = z.object({
   question_id: z.string().uuid(),
@@ -95,4 +96,125 @@ export async function submitPredictions(
   revalidatePath(`/wrestling/${event.id}`);
   revalidatePath("/wrestling");
   return { ok: true };
+}
+
+// ── Comments ──────────────────────────────────────────────────────────────
+
+const CommentSchema = z.object({
+  event_id: z.string().uuid(),
+  body: z.string().min(1, "Say something.").max(1000),
+});
+
+export type PostCommentResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string };
+
+export async function postComment(
+  input: z.infer<typeof CommentSchema>
+): Promise<PostCommentResult> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+
+  const parsed = CommentSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Invalid comment.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("wrestling_comments")
+    .insert({
+      event_id: parsed.data.event_id,
+      user_id: user.id,
+      body: parsed.data.body.trim(),
+    })
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { ok: false, error: error?.message ?? "Failed to post." };
+  }
+
+  revalidatePath(`/wrestling/${parsed.data.event_id}`);
+  return { ok: true, id: data.id };
+}
+
+export async function deleteComment(commentId: string): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+
+  const supabase = await createClient();
+
+  // Grab event_id first so we can revalidate the right page.
+  const { data: existing } = await supabase
+    .from("wrestling_comments")
+    .select("event_id")
+    .eq("id", commentId)
+    .single();
+
+  const { error } = await supabase
+    .from("wrestling_comments")
+    .delete()
+    .eq("id", commentId);
+
+  if (error) return { ok: false, error: error.message };
+  if (existing?.event_id) {
+    revalidatePath(`/wrestling/${existing.event_id}`);
+  }
+  return { ok: true };
+}
+
+// ── Reactions ─────────────────────────────────────────────────────────────
+
+const ReactionSchema = z.object({
+  event_id: z.string().uuid(),
+  emoji: z.enum(REACTION_EMOJIS),
+});
+
+export async function toggleReaction(
+  input: z.infer<typeof ReactionSchema>
+): Promise<{ ok: boolean; error?: string; active?: boolean }> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+
+  const parsed = ReactionSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid reaction." };
+  }
+
+  const supabase = await createClient();
+
+  // Is it already there?
+  const { data: existing } = await supabase
+    .from("wrestling_reactions")
+    .select("id")
+    .eq("event_id", parsed.data.event_id)
+    .eq("user_id", user.id)
+    .eq("emoji", parsed.data.emoji)
+    .maybeSingle();
+
+  if (existing) {
+    const { error } = await supabase
+      .from("wrestling_reactions")
+      .delete()
+      .eq("id", existing.id);
+    if (error) return { ok: false, error: error.message };
+    revalidatePath(`/wrestling/${parsed.data.event_id}`);
+    return { ok: true, active: false };
+  }
+
+  const { error } = await supabase.from("wrestling_reactions").insert({
+    event_id: parsed.data.event_id,
+    user_id: user.id,
+    emoji: parsed.data.emoji,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/wrestling/${parsed.data.event_id}`);
+  return { ok: true, active: true };
 }

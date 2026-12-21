@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, CalendarDays, Lock, Trophy, Check, X } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import PredictionForm, { type FormQuestion } from "./prediction-form";
+import ReactionBar from "./reactions";
+import Comments, { type Comment } from "./comments";
+import { REACTION_EMOJIS } from "./constants";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +101,70 @@ export default async function EventDetailPage({
     }
   }
 
+  // Reactions: counts per emoji + which emojis the current user is on.
+  const { data: reactionRows } = await supabase
+    .from("wrestling_reactions")
+    .select("emoji, user_id")
+    .eq("event_id", id);
+  const reactionCounts: Record<string, number> = {};
+  for (const e of REACTION_EMOJIS) reactionCounts[e] = 0;
+  const myReactions: string[] = [];
+  for (const r of reactionRows ?? []) {
+    if ((REACTION_EMOJIS as readonly string[]).includes(r.emoji)) {
+      reactionCounts[r.emoji] = (reactionCounts[r.emoji] ?? 0) + 1;
+      if (user && r.user_id === user.id) myReactions.push(r.emoji);
+    }
+  }
+
+  // Comments: load with profile names.
+  const { data: commentRows } = await supabase
+    .from("wrestling_comments")
+    .select("id, user_id, body, created_at")
+    .eq("event_id", id)
+    .order("created_at", { ascending: false });
+
+  const commentUserIds = Array.from(
+    new Set((commentRows ?? []).map((c) => c.user_id))
+  );
+  let commentProfilesMap = new Map<
+    string,
+    { display_name: string; avatar_url: string | null }
+  >();
+  if (commentUserIds.length > 0) {
+    const { data: commentProfiles } = await supabase
+      .from("profiles")
+      .select("id, display_name, avatar_url")
+      .in("id", commentUserIds);
+    commentProfilesMap = new Map(
+      (commentProfiles ?? []).map((p) => [
+        p.id,
+        { display_name: p.display_name, avatar_url: p.avatar_url },
+      ])
+    );
+  }
+  const comments: Comment[] = (commentRows ?? []).map((c) => {
+    const p = commentProfilesMap.get(c.user_id);
+    return {
+      id: c.id,
+      user_id: c.user_id,
+      body: c.body,
+      created_at: c.created_at,
+      display_name: p?.display_name ?? "Someone",
+      avatar_url: p?.avatar_url ?? null,
+    };
+  });
+
+  // Is the current user an admin? Needed so admins can moderate comments.
+  let viewerIsAdmin = false;
+  if (user) {
+    const { data: viewerProfile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    viewerIsAdmin = viewerProfile?.role === "admin";
+  }
+
   // For the leaderboard: all submissions + their profiles. RLS allows
   // reading every submission once the event is locked; we only render
   // the leaderboard when is_graded is true, which implies past-lock.
@@ -158,6 +225,12 @@ export default async function EventDetailPage({
         maxScore={mySubmission?.max_score ?? null}
       />
 
+      <ReactionBar
+        eventId={event.id}
+        initialCounts={reactionCounts}
+        initialMine={myReactions}
+      />
+
       {event.is_graded ? (
         <>
           {mySubmission && (
@@ -193,6 +266,13 @@ export default async function EventDetailPage({
           )}
         </section>
       )}
+
+      <Comments
+        eventId={event.id}
+        comments={comments}
+        currentUserId={user?.id ?? null}
+        canModerate={viewerIsAdmin}
+      />
     </div>
   );
 }
