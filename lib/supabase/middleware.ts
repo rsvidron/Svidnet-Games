@@ -40,7 +40,10 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/sign-up") ||
     pathname.startsWith("/auth") ||
     pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon");
+    pathname.startsWith("/favicon") ||
+    // API routes handle their own auth (bearer tokens etc.) and must not be
+    // redirected to the sign-in page.
+    pathname.startsWith("/api/");
 
   if (!user && !isPublic) {
     const origin = originFromRequest(request);
