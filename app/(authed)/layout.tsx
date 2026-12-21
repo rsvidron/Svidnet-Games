@@ -44,7 +44,7 @@ export default async function AuthedLayout({
               src="/svidnet-logo.webp"
               alt=""
               aria-hidden
-              className="h-6 sm:h-7 w-auto select-none"
+              className="h-9 sm:h-10 w-auto select-none"
               style={{
                 filter: "invert(1) hue-rotate(180deg)",
                 mixBlendMode: "screen",
