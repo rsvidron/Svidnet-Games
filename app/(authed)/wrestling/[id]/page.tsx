@@ -186,7 +186,13 @@ export default async function EventDetailPage({
     >
   > = new Map();
 
-  if (locked || event.is_graded) {
+  // Load the full picks dataset when ANY of these hold:
+  //   - The event is locked (everyone can see per RLS)
+  //   - The event is graded
+  //   - The viewer has submitted their own picks (so showing them
+  //     others' picks doesn't let them peek before committing)
+  const canSeeConsensus = locked || event.is_graded || alreadySubmitted;
+  if (canSeeConsensus) {
     const { data: subs } = await supabase
       .from("wrestling_submissions")
       .select("id, user_id, score, max_score")
@@ -317,14 +323,15 @@ export default async function EventDetailPage({
         </section>
       )}
 
-      {/* Final card: always visible once the event is locked or graded,
-          so anyone can read the matches. Highlights the winner when the
-          event is graded; each option carries chips for the people who
-          picked it. */}
-      {(event.is_graded || locked) && rawQuestions.length > 0 && (
+      {/* Final / consensus card: shown once the event is locked, graded,
+          OR the viewer has already submitted picks (they've committed,
+          so seeing others' picks is fair). Winners highlight only when
+          graded; each option carries chips for the people who picked it. */}
+      {canSeeConsensus && rawQuestions.length > 0 && (
         <FinalCard
           questions={rawQuestions}
           isGraded={event.is_graded}
+          locked={locked}
           myAnswers={myAnswers}
           alreadySubmitted={alreadySubmitted}
           pickersByQuestion={pickersByQuestion}
@@ -496,6 +503,7 @@ function PickerChip({
 function FinalCard({
   questions,
   isGraded,
+  locked,
   myAnswers,
   alreadySubmitted,
   pickersByQuestion,
@@ -503,6 +511,7 @@ function FinalCard({
 }: {
   questions: RawQuestion[];
   isGraded: boolean;
+  locked: boolean;
   myAnswers: {
     question_id: string;
     answer_value: AnswerValue;
@@ -512,10 +521,15 @@ function FinalCard({
   currentUserId: string | null;
 }) {
   const myPickByQ = new Map(myAnswers.map((a) => [a.question_id, a.answer_value]));
+  const heading = isGraded
+    ? "Final Card · Results"
+    : locked
+      ? "Final Card"
+      : "Consensus So Far";
   return (
     <section>
       <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
-        {isGraded ? "Final Card · Results" : "Final Card"}
+        {heading}
       </h2>
       <ol className="space-y-3">
         {questions.map((q, i) => {
