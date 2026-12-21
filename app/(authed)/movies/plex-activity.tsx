@@ -91,7 +91,7 @@ function Section({
         {items.map((row) => (
           <li
             key={`${row.mediaType}:${row.tmdbId}`}
-            className="shrink-0 w-20 snap-start"
+            className="shrink-0 w-24 snap-start"
           >
             <Link
               href={`/movies/title/${row.mediaType}/${row.tmdbId}`}

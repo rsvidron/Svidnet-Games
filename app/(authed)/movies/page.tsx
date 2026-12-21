@@ -388,7 +388,7 @@ function PosterTile({
   const Icon = mediaType === "tv" ? Tv : Film;
   return (
     <li
-      className={`shrink-0 ${compact ? "w-20" : "w-28"} sm:w-auto snap-start`}
+      className={`shrink-0 ${compact ? "w-24" : "w-28"} sm:w-auto snap-start`}
     >
       <Link href={href} className="poster-link block relative" title={title}>
         {posterPath ? (
