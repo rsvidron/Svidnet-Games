@@ -24,17 +24,29 @@ export default async function AuthedLayout({
     <div className="min-h-screen">
       <header className="border-b border-white/5 bg-bg-raised/80 backdrop-blur">
         <nav className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-6">
-          <Link href="/" className="font-bold text-fg hover:text-fg">
-            Svidnet
+          <Link
+            href="/"
+            className="text-display text-xl tracking-poster text-fg hover:text-fg"
+          >
+            Svid<span className="text-wrestling">net</span>
           </Link>
-          <Link href="/wrestling" className="text-fg-muted hover:text-fg">
+          <Link
+            href="/wrestling"
+            className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
+          >
             Wrestling
           </Link>
-          <Link href="/movies" className="text-fg-muted hover:text-fg">
+          <Link
+            href="/movies"
+            className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
+          >
             Movies
           </Link>
           {isAdmin && (
-            <Link href="/admin" className="text-fg-muted hover:text-fg">
+            <Link
+              href="/admin"
+              className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
+            >
               Admin
             </Link>
           )}

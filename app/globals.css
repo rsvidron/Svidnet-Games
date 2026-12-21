@@ -8,9 +8,17 @@
     height: 100%;
   }
   body {
-    @apply bg-bg text-fg antialiased;
+    @apply bg-bg text-fg antialiased font-sans;
+    background-image: theme("backgroundImage.grain");
+    background-attachment: fixed;
   }
   a {
-    @apply text-brand hover:text-brand-strong transition-colors;
+    @apply text-wrestling hover:text-wrestling-ink transition-colors;
+  }
+}
+
+@layer utilities {
+  .text-display {
+    @apply font-display uppercase tracking-poster;
   }
 }
