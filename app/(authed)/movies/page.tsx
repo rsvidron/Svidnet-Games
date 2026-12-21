@@ -143,6 +143,19 @@ export default async function MoviesPage() {
     }))
   );
 
+  // Gate the Plex activity sidebar on request access — it shows what other
+  // users have requested, which is only useful to someone who can request
+  // themselves. can_manual_search is a strict superset in practice.
+  let canSeePlexActivity = false;
+  if (user) {
+    const { data: perm } = await supabase
+      .from("profiles")
+      .select("can_request_plex, can_manual_search")
+      .eq("id", user.id)
+      .single();
+    canSeePlexActivity = !!(perm?.can_request_plex || perm?.can_manual_search);
+  }
+
   return (
     <div className="space-y-12">
       {/* Header — Overseerr-style: title left, big search below */}
@@ -159,7 +172,13 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_280px] items-start">
+      <div
+        className={
+          canSeePlexActivity
+            ? "grid gap-10 lg:grid-cols-[1fr_280px] items-start"
+            : ""
+        }
+      >
         <div className="space-y-12 min-w-0">
 
       {/* Watchlist — the Overseerr "Continue" row */}
@@ -275,10 +294,9 @@ export default async function MoviesPage() {
       </SectionRow>
         </div>
 
-        {/* Plex activity sidebar — hidden on mobile where it would push the
-            main content down; stacks below on tablet (via lg: breakpoint
-            change) */}
-        <PlexActivity />
+        {/* Plex activity sidebar — stacks below on <lg and only renders
+            for users with request access. */}
+        {canSeePlexActivity && <PlexActivity />}
       </div>
     </div>
   );
