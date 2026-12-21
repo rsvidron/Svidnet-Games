@@ -108,10 +108,14 @@ export default async function TitlePage({ params }: { params: Params }) {
   };
   let myLists: MyList[] = [];
   if (user) {
+    // Only the viewer's own personal lists — admin-curated gallery
+    // collections (is_active=true) aren't user lists even if the admin
+    // created them, so they don't belong in the Add-to-list picker.
     const { data: cols } = await supabase
       .from("collections")
       .select("id, title, is_default_watchlist, is_public, updated_at")
       .eq("created_by", user.id)
+      .eq("is_active", false)
       .order("is_default_watchlist", { ascending: false })
       .order("updated_at", { ascending: false });
     if (cols && cols.length > 0) {

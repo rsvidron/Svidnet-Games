@@ -82,6 +82,8 @@ export async function updateList(formData: FormData): Promise<void> {
   }
 
   const supabase = await createClient();
+  // User-level update only touches personal lists — admin-curated
+  // gallery collections (is_active=true) are edited from /admin.
   const { error } = await supabase
     .from("collections")
     .update({
@@ -90,7 +92,8 @@ export async function updateList(formData: FormData): Promise<void> {
       is_public: parsed.data.is_public,
     })
     .eq("id", parsed.data.id)
-    .eq("created_by", user.id);
+    .eq("created_by", user.id)
+    .eq("is_active", false);
   if (error) throw new Error(`Update failed: ${error.message}`);
 
   revalidatePath(`/movies/collections/${parsed.data.id}`);
@@ -109,7 +112,8 @@ export async function deleteList(id: string): Promise<ActionResult> {
     .from("collections")
     .delete()
     .eq("id", id)
-    .eq("created_by", user.id);
+    .eq("created_by", user.id)
+    .eq("is_active", false);
   if (error) return { ok: false, error: `Delete failed: ${error.message}` };
 
   revalidatePath("/movies");
@@ -142,15 +146,23 @@ export async function addItemToList(
 
   const supabase = await createClient();
 
-  // Confirm ownership (RLS would also block, but friendlier error here).
+  // Confirm this is a personal list the viewer owns. RLS would also
+  // block, but friendlier error here. Admin-curated collections
+  // (is_active=true) are off-limits to the user Add-to-list flow.
   const { data: col } = await supabase
     .from("collections")
-    .select("id, created_by")
+    .select("id, created_by, is_active")
     .eq("id", parsed.data.collection_id)
     .maybeSingle();
   if (!col) return { ok: false, error: "List not found." };
   if (col.created_by !== user.id) {
     return { ok: false, error: "You don't own this list." };
+  }
+  if (col.is_active) {
+    return {
+      ok: false,
+      error: "Admin collections are edited from the admin area.",
+    };
   }
 
   // Figure out next sort_order.
@@ -206,11 +218,17 @@ export async function removeItemFromList(
   if (!item) return { ok: false, error: "Item not found." };
   const { data: parent } = await supabase
     .from("collections")
-    .select("created_by")
+    .select("created_by, is_active")
     .eq("id", item.collection_id)
     .maybeSingle();
   if (!parent || parent.created_by !== user.id) {
     return { ok: false, error: "You don't own this list." };
+  }
+  if (parent.is_active) {
+    return {
+      ok: false,
+      error: "Admin collections are edited from the admin area.",
+    };
   }
 
   const { error } = await supabase

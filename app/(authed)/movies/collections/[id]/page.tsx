@@ -42,7 +42,11 @@ export default async function CollectionDetailPage({
     .single();
   if (!col) notFound();
 
-  const isOwner = !!user && col.created_by === user.id;
+  // Owner means "this is my personal list" — admin-curated gallery
+  // collections (is_active=true) are edited from /admin, not here, even
+  // by the admin who happens to be their created_by.
+  const isOwner =
+    !!user && col.created_by === user.id && !col.is_active;
 
   const { data: itemsRaw } = await supabase
     .from("collection_items")
@@ -177,9 +181,9 @@ export default async function CollectionDetailPage({
         <div className="min-w-0 flex-1">
           <div className="inline-flex items-center gap-2 mb-2">
             <span className="px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
-              {col.created_by ? "List" : "Collection"}
+              {col.is_active ? "Collection" : "List"}
             </span>
-            {col.created_by && (
+            {!col.is_active && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-fg-muted ring-1 ring-white/10 rounded-sm">
                 {col.is_public ? (
                   <><Globe className="w-3 h-3" /> Public</>
@@ -221,10 +225,11 @@ export default async function CollectionDetailPage({
         />
       )}
 
-      {/* For user-owned lists, show a simple titles view instead of the
-          ranking consensus — ranking is still available via the button
-          above, but users expect their list page to show what's in it. */}
-      {col.created_by ? (
+      {/* For user-owned lists (non-admin-curated), show a simple titles
+          view instead of the ranking consensus — ranking is still
+          available via the button above, but users expect their list
+          page to show what's in it. */}
+      {col.created_by && !col.is_active ? (
         <section>
           <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
             Titles
@@ -281,8 +286,9 @@ export default async function CollectionDetailPage({
         </section>
       ) : null}
 
-      {/* Admin-curated collection: show ranking consensus as before. */}
-      {!col.created_by && (
+      {/* Admin-curated collection (is_active=true, including ones that
+          happen to have a created_by): show ranking consensus as before. */}
+      {col.is_active && (
       <section>
         <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
           <Trophy className="w-3 h-3 inline mr-1 -mt-0.5" />

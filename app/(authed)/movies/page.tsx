@@ -66,10 +66,14 @@ export default async function MoviesPage() {
   };
   let myLists: MyList[] = [];
   if (user) {
+    // Only personal lists: a user-created, non-admin-curated collection.
+    // is_active=true collections belong to the admin gallery regardless of
+    // who created them, so they stay out of "Your lists".
     const { data: ownCols } = await supabase
       .from("collections")
       .select("id, title, description, is_public, is_default_watchlist, updated_at")
       .eq("created_by", user.id)
+      .eq("is_active", false)
       .order("is_default_watchlist", { ascending: false })
       .order("updated_at", { ascending: false });
     if (ownCols && ownCols.length > 0) {
