@@ -4,7 +4,8 @@ import { ChevronLeft, Globe2, Lock } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 import ListEditor, { type ListInitialData } from "./editor";
-import ItemsOwnerControls, { type ListedItem } from "./items-owner";
+import DraggableItems, { type DraggableItem } from "./draggable-items";
+import AddPicks from "./add-picks";
 
 export const dynamic = "force-dynamic";
 
@@ -89,11 +90,22 @@ export default async function ListDetailPage({
         <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
           The ranking
         </h2>
-        {(items ?? []).length === 0 ? (
+        {isOwner ? (
+          <DraggableItems
+            listId={list.id}
+            initialItems={(items ?? []).map<DraggableItem>((i) => ({
+              id: i.id,
+              tmdb_id: i.tmdb_id,
+              media_type: i.media_type as "movie" | "tv",
+              title: i.title,
+              poster_path: i.poster_path,
+              release_year: i.release_year,
+              note: i.note,
+            }))}
+          />
+        ) : (items ?? []).length === 0 ? (
           <div className="rounded-xl bg-bg-raised p-8 ring-1 ring-white/5 text-center text-fg-muted text-sm">
-            {isOwner
-              ? "No picks yet. Search and add your first one below."
-              : "Nothing on this list yet."}
+            Nothing on this list yet.
           </div>
         ) : (
           <ol className="space-y-2">
@@ -144,17 +156,11 @@ export default async function ListDetailPage({
       </section>
 
       {isOwner && (
-        <ItemsOwnerControls
+        <AddPicks
           listId={list.id}
-          items={(items ?? []).map<ListedItem>((i) => ({
-            id: i.id,
-            rank: i.rank,
-            tmdb_id: i.tmdb_id,
-            media_type: i.media_type as "movie" | "tv",
-            title: i.title,
-            poster_path: i.poster_path,
-            release_year: i.release_year,
-          }))}
+          onListKeys={(items ?? []).map(
+            (i) => `${i.media_type}:${i.tmdb_id}`
+          )}
         />
       )}
 

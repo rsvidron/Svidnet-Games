@@ -191,6 +191,68 @@ export async function removeItem(itemId: string): Promise<ActionResult> {
   return { ok: true };
 }
 
+// Reorder the entire list in one shot: the client sends the new ordered
+// item id sequence, and we reassign ranks 1..N. Two passes because of the
+// unique(list_id, rank) constraint: pass 1 moves every row to a negative
+// temp rank, pass 2 lays down the final ranks.
+const ReorderSchema = z.object({
+  list_id: z.string().uuid(),
+  item_ids: z.array(z.string().uuid()).min(1).max(500),
+});
+
+export async function reorderListItems(
+  input: z.infer<typeof ReorderSchema>
+): Promise<ActionResult> {
+  const parsed = ReorderSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid input." };
+  const { list_id, item_ids } = parsed.data;
+
+  const auth = await assertOwner(list_id);
+  if (!auth.user) return { ok: false, error: "Not signed in." };
+  if (!auth.ok) return { ok: false, error: "Not your list." };
+
+  const supabase = await createClient();
+
+  // Guard: ids must all belong to this list, and the request must cover
+  // every item (no partial reorders — otherwise rank collisions).
+  const { data: existing } = await supabase
+    .from("ranked_list_items")
+    .select("id")
+    .eq("list_id", list_id);
+  const existingIds = new Set((existing ?? []).map((r) => r.id));
+  if (existingIds.size !== item_ids.length) {
+    return { ok: false, error: "Reorder must cover every item on the list." };
+  }
+  for (const id of item_ids) {
+    if (!existingIds.has(id)) {
+      return { ok: false, error: "Unknown item id in reorder." };
+    }
+  }
+
+  // Pass 1: park every row at a negative temp rank. Use -(i+1) so each
+  // row still has a unique rank after this pass.
+  for (let i = 0; i < item_ids.length; i++) {
+    const { error } = await supabase
+      .from("ranked_list_items")
+      .update({ rank: -(i + 1) })
+      .eq("id", item_ids[i]);
+    if (error) return { ok: false, error: error.message };
+  }
+
+  // Pass 2: assign real ranks 1..N.
+  for (let i = 0; i < item_ids.length; i++) {
+    const { error } = await supabase
+      .from("ranked_list_items")
+      .update({ rank: i + 1 })
+      .eq("id", item_ids[i]);
+    if (error) return { ok: false, error: error.message };
+  }
+
+  revalidatePath(`/movies/${list_id}`);
+  revalidatePath("/movies");
+  return { ok: true };
+}
+
 // Move an item up (direction = "up") or down. Swaps ranks with the
 // adjacent item. Uses a temp sentinel rank to sidestep the
 // unique(list_id, rank) constraint.
