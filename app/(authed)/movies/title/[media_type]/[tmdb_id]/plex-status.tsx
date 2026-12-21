@@ -1,6 +1,7 @@
-import { Check, Download, Clock, Film, SlidersHorizontal } from "lucide-react";
+import { Check, Download, Clock, Film } from "lucide-react";
 import { getMediaStatus, overseerrConfigured } from "@/lib/overseerr";
 import RequestButton from "./request-button";
+import PickRelease from "./pick-release";
 
 export default async function PlexStatus({
   tmdbId,
@@ -59,7 +60,6 @@ export default async function PlexStatus({
   const canOpenInPlex =
     (status === "AVAILABLE" || status === "PARTIALLY_AVAILABLE") && info.plexUrl;
   const showRequest = canRequest && status === "UNKNOWN";
-  const showManualSearch = canManualSearch && status === "UNKNOWN";
   const showRequestedCount =
     info.requestsCount > 0 && status !== "AVAILABLE" && status !== "PARTIALLY_AVAILABLE";
 
@@ -98,15 +98,8 @@ export default async function PlexStatus({
         <RequestButton tmdbId={tmdbId} mediaType={mediaType} />
       )}
 
-      {showManualSearch && (
-        <a
-          href={`#pick-release`}
-          className="btn-secondary w-full text-xs"
-          title="Pick an exact release from Radarr/Sonarr"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          Pick release…
-        </a>
+      {canManualSearch && status !== "AVAILABLE" && (
+        <PickRelease tmdbId={tmdbId} mediaType={mediaType} />
       )}
 
       {!canRequest && status === "UNKNOWN" && (
