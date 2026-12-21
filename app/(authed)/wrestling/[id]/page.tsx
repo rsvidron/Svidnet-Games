@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { ChevronLeft, CalendarDays, Lock, Trophy, Check, X } from "lucide-react";
+import { ChevronLeft, CalendarDays, Lock, Trophy } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import PredictionForm, { type FormQuestion } from "./prediction-form";
 import ReactionBar from "./reactions";
@@ -296,8 +296,6 @@ export default async function EventDetailPage({
         locked={locked}
         isGraded={event.is_graded}
         description={event.description}
-        myScore={mySubmission?.score ?? null}
-        maxScore={mySubmission?.max_score ?? null}
       />
 
       <ReactionBar
@@ -330,10 +328,20 @@ export default async function EventDetailPage({
         </section>
       )}
 
+      {/* Leaderboard first once graded — gives the at-a-glance scoreboard
+          before diving into the per-match detail below. */}
+      {event.is_graded && (
+        <Leaderboard
+          leaderboard={leaderboard}
+          currentUserId={user?.id ?? null}
+        />
+      )}
+
       {/* Final / consensus card: shown once the event is locked, graded,
           OR the viewer has already submitted picks (they've committed,
           so seeing others' picks is fair). Winners highlight only when
-          graded; each option carries chips for the people who picked it. */}
+          graded; each option carries chips for the people who picked it,
+          and your own pick is marked by a "You" chip. */}
       {canSeeConsensus && rawQuestions.length > 0 && (
         <FinalCard
           questions={rawQuestions}
@@ -342,24 +350,6 @@ export default async function EventDetailPage({
           myAnswers={myAnswers}
           alreadySubmitted={alreadySubmitted}
           pickersByQuestion={pickersByQuestion}
-          currentUserId={user?.id ?? null}
-        />
-      )}
-
-      {/* Your personal result: still useful to see your own picks vs the
-          winners side-by-side when you did submit. */}
-      {event.is_graded && mySubmission && (
-        <UserResult
-          questions={rawQuestions}
-          myAnswers={myAnswers}
-          score={mySubmission.score}
-          maxScore={mySubmission.max_score}
-        />
-      )}
-
-      {event.is_graded && (
-        <Leaderboard
-          leaderboard={leaderboard}
           currentUserId={user?.id ?? null}
         />
       )}
@@ -382,8 +372,6 @@ function PosterHero({
   locked,
   isGraded,
   description,
-  myScore,
-  maxScore,
 }: {
   title: string;
   imageUrl: string | null;
@@ -392,8 +380,6 @@ function PosterHero({
   locked: boolean;
   isGraded: boolean;
   description: string | null;
-  myScore: number | null;
-  maxScore: number | null;
 }) {
   return (
     <section className="relative overflow-hidden rounded-2xl ring-1 ring-white/5 bg-poster-fallback">
@@ -447,11 +433,6 @@ function PosterHero({
                 />
               </span>
             ) : null}
-            {isGraded && myScore !== null && maxScore !== null && (
-              <span className="inline-flex items-center gap-1 rounded-sm bg-white/10 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
-                You: {myScore} / {maxScore}
-              </span>
-            )}
           </div>
           {description && (
             <p className="mt-3 max-w-2xl text-white/80 text-sm sm:text-base">
@@ -574,11 +555,6 @@ function FinalCard({
                       (Array.isArray(correct)
                         ? correct.includes(opt)
                         : correct === opt);
-                    const isMine =
-                      alreadySubmitted &&
-                      (Array.isArray(myPick)
-                        ? myPick.includes(opt)
-                        : myPick === opt);
                     const pickers =
                       pickersByQuestion.get(q.id)?.get(opt) ?? [];
                     return (
@@ -595,11 +571,6 @@ function FinalCard({
                             <Trophy className="w-3.5 h-3.5 text-gold shrink-0" />
                           )}
                           <span className="flex-1">{opt}</span>
-                          {isMine && (
-                            <span className="text-[10px] uppercase tracking-wider text-wrestling">
-                              Your pick
-                            </span>
-                          )}
                         </div>
                         {pickers.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -629,84 +600,6 @@ function FinalCard({
                   </div>
                 )
               )}
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-function UserResult({
-  questions,
-  myAnswers,
-  score,
-  maxScore,
-}: {
-  questions: RawQuestion[];
-  myAnswers: {
-    question_id: string;
-    answer_value: AnswerValue;
-    is_correct: boolean | null;
-    points_earned: number | null;
-  }[];
-  score: number | null;
-  maxScore: number | null;
-}) {
-  const byQ = new Map(myAnswers.map((a) => [a.question_id, a]));
-
-  return (
-    <section>
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="text-display text-xs tracking-poster text-fg-muted before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
-          Your Card
-        </h2>
-        {score !== null && maxScore !== null && (
-          <div className="text-display text-2xl text-gold">
-            {score}
-            <span className="text-fg-muted text-base"> / {maxScore}</span>
-          </div>
-        )}
-      </div>
-      <ol className="space-y-3">
-        {questions.map((q, i) => {
-          const myAnswer = byQ.get(q.id);
-          const correct = normalizeAnswerValue(q.correct_answer);
-          return (
-            <li
-              key={q.id}
-              className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-[10px] uppercase tracking-widest text-fg-muted">
-                  Q{i + 1} · {q.points ?? 1} pt{(q.points ?? 1) === 1 ? "" : "s"}
-                </div>
-                {myAnswer?.is_correct === true && (
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-gold/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
-                    <Check className="w-3 h-3" />+{myAnswer.points_earned ?? 0}
-                  </span>
-                )}
-                {myAnswer?.is_correct === false && (
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-wrestling/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-wrestling">
-                    <X className="w-3 h-3" />0
-                  </span>
-                )}
-              </div>
-              <div className="mt-1 font-semibold">{q.question_text}</div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2 text-sm">
-                <div className="rounded-lg bg-bg px-3 py-2 ring-1 ring-white/5">
-                  <div className="text-[10px] uppercase tracking-wider text-fg-muted">
-                    Your pick
-                  </div>
-                  <div className="mt-1">{renderAnswer(myAnswer?.answer_value ?? null) || <span className="text-fg-muted">—</span>}</div>
-                </div>
-                <div className="rounded-lg bg-bg px-3 py-2 ring-1 ring-white/5">
-                  <div className="text-[10px] uppercase tracking-wider text-gold">
-                    Correct
-                  </div>
-                  <div className="mt-1">{renderAnswer(correct) || <span className="text-fg-muted">Not graded</span>}</div>
-                </div>
-              </div>
             </li>
           );
         })}
