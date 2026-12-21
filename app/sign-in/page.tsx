@@ -5,10 +5,23 @@ export default function SignInPage() {
   return (
     <main className="min-h-screen flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="text-2xl font-semibold tracking-tight">
-            Svid<span className="text-accent">net</span>
-          </div>
+        <div className="flex justify-center mb-8">
+          <span className="sr-only">Svidnet</span>
+          {/* Brand logo. Invert + hue-rotate + screen flips the black
+              type to white and drops the white plate against the dark
+              page while keeping the orange accents. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/svidnet-logo.webp"
+            alt=""
+            aria-hidden
+            className="h-10 w-auto select-none"
+            style={{
+              filter: "invert(1) hue-rotate(180deg)",
+              mixBlendMode: "screen",
+            }}
+            draggable={false}
+          />
         </div>
         <div className="card p-6 space-y-6">
           <div>

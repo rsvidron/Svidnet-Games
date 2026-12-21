@@ -32,9 +32,25 @@ export default async function AuthedLayout({
         <nav className="mx-auto max-w-6xl px-3 sm:px-4 h-14 flex items-center gap-0.5 sm:gap-2">
           <Link
             href="/"
-            className="mr-1 sm:mr-4 text-display text-lg sm:text-xl tracking-poster text-fg hover:text-fg"
+            className="mr-1 sm:mr-4 flex items-center shrink-0"
+            aria-label="Svidnet home"
           >
-            Svid<span className="text-accent">net</span>
+            {/* Brand logo. Source is black type on white plate — the
+                invert + hue-rotate + screen trick flips black→white,
+                keeps the orange, and drops the white plate against the
+                dark header background. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/svidnet-logo.webp"
+              alt=""
+              aria-hidden
+              className="h-6 sm:h-7 w-auto select-none"
+              style={{
+                filter: "invert(1) hue-rotate(180deg)",
+                mixBlendMode: "screen",
+              }}
+              draggable={false}
+            />
           </Link>
 
           {/* Main nav — hidden on mobile where the bottom bar takes over */}
