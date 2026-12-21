@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Lock, Globe2 } from "lucide-react";
+import { Plus, Lock, Globe2, Users, ListOrdered } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -12,17 +12,63 @@ type ListRow = {
   description: string | null;
   is_public: boolean;
   updated_at: string;
+  collection_id: string | null;
+};
+
+type CollectionRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  cover_poster: string | null;
 };
 
 export default async function MoviesPage() {
   const supabase = await createClient();
   const user = await getUser();
 
+  // Active collections for the hero section.
+  const { data: collections } = await supabase
+    .from("collections")
+    .select("id, title, description, cover_poster")
+    .eq("is_active", true)
+    .order("updated_at", { ascending: false });
+  const activeCollections: CollectionRow[] = collections ?? [];
+  const collectionItemCounts = new Map<string, number>();
+  const collectionRankerCounts = new Map<string, number>();
+  if (activeCollections.length > 0) {
+    const ids = activeCollections.map((c) => c.id);
+    const { data: itemRows } = await supabase
+      .from("collection_items")
+      .select("collection_id")
+      .in("collection_id", ids);
+    for (const r of itemRows ?? []) {
+      collectionItemCounts.set(
+        r.collection_id,
+        (collectionItemCounts.get(r.collection_id) ?? 0) + 1
+      );
+    }
+    const { data: rankerRows } = await supabase
+      .from("ranked_lists")
+      .select("collection_id")
+      .in("collection_id", ids)
+      .eq("is_public", true);
+    for (const r of rankerRows ?? []) {
+      if (r.collection_id) {
+        collectionRankerCounts.set(
+          r.collection_id,
+          (collectionRankerCounts.get(r.collection_id) ?? 0) + 1
+        );
+      }
+    }
+  }
+
   // Public lists + your own private ones. RLS enforces this already, but the
   // ORDER by updated_at is nicer when we fetch them in one shot.
   const { data: lists } = await supabase
     .from("ranked_lists")
-    .select("id, user_id, title, description, is_public, updated_at")
+    .select(
+      "id, user_id, title, description, is_public, updated_at, collection_id"
+    )
     .order("updated_at", { ascending: false });
 
   // Authors for display name. Two-query join (no direct FK).
@@ -72,12 +118,64 @@ export default async function MoviesPage() {
         </div>
         <Link
           href="/movies/new"
-          className="inline-flex items-center gap-1 rounded-sm bg-movie px-4 py-2.5 text-display tracking-poster text-sm text-black hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1 rounded-sm bg-bg-raised px-4 py-2.5 text-sm ring-1 ring-white/10 hover:ring-movie/40 transition"
         >
           <Plus className="w-4 h-4" />
-          New list
+          Freeform list
         </Link>
       </header>
+
+      <section>
+        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
+          <ListOrdered className="w-3 h-3 inline mr-1 -mt-0.5" />
+          Collections to rank
+        </h2>
+        {activeCollections.length === 0 ? (
+          <p className="text-fg-muted text-sm">
+            No collections to rank yet.
+          </p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {activeCollections.map((c) => {
+              const items = collectionItemCounts.get(c.id) ?? 0;
+              const rankers = collectionRankerCounts.get(c.id) ?? 0;
+              return (
+                <li key={c.id}>
+                  <Link
+                    href={`/movies/collections/${c.id}`}
+                    className="block rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition overflow-hidden"
+                  >
+                    <div className="flex gap-3 p-3">
+                      {c.cover_poster ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`https://image.tmdb.org/t/p/w154${c.cover_poster}`}
+                          alt=""
+                          className="w-16 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10 shrink-0" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-display text-lg leading-tight">
+                          {c.title}
+                        </div>
+                        <div className="mt-1 text-xs text-fg-muted">
+                          {items} titles
+                        </div>
+                        <div className="mt-1 text-xs text-fg-muted inline-flex items-center gap-1">
+                          <Users className="w-3 h-3" />
+                          {rankers} {rankers === 1 ? "ranker" : "rankers"}
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <Section
         label="Your lists"
