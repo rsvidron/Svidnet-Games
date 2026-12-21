@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: false,
     dirs: ["app", "components", "lib"],
   },
+  experimental: {
+    // Default is 1 MB; raised so avatar uploads (<=5 MB) reach the
+    // server action instead of being rejected by Next.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
 };
 
 export default nextConfig;

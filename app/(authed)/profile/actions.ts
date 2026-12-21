@@ -69,7 +69,17 @@ export async function updateProfile(
         upsert: true,
       });
     if (uploadErr) {
-      return { ok: false, error: `Upload failed: ${uploadErr.message}` };
+      console.error("[profile/updateProfile] avatar upload failed", {
+        userId: user.id,
+        path,
+        mime: avatarFile.type,
+        size: avatarFile.size,
+        err: uploadErr,
+      });
+      return {
+        ok: false,
+        error: `Upload failed: ${uploadErr.message}`,
+      };
     }
 
     const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
