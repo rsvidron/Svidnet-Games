@@ -172,6 +172,145 @@ export async function deleteEvent(eventId: string): Promise<UpdateEventResult> {
   redirect("/admin");
 }
 
+export type GradeResult =
+  | { ok: true; graded: number; scored_questions: number; total_points: number }
+  | { ok: false; error: string };
+
+export async function gradeEvent(eventId: string): Promise<GradeResult> {
+  const { user, isAdmin } = await assertAdmin();
+  if (!user) return { ok: false, error: "Not signed in." };
+  if (!isAdmin) return { ok: false, error: "Admin only." };
+
+  const supabase = await createClient();
+
+  // Load questions
+  const { data: questions, error: qErr } = await supabase
+    .from("wrestling_questions")
+    .select("id, question_type, correct_answer, points")
+    .eq("event_id", eventId);
+  if (qErr || !questions) {
+    return { ok: false, error: `Failed to load questions: ${qErr?.message ?? ""}` };
+  }
+
+  const gradedQuestions = questions.filter(
+    (q) => q.correct_answer !== null && q.correct_answer !== undefined
+  );
+  if (gradedQuestions.length === 0) {
+    return {
+      ok: false,
+      error: "Set a correct answer on at least one question before grading.",
+    };
+  }
+  const maxScore = gradedQuestions.reduce(
+    (s, q) => s + (q.points ?? 1),
+    0
+  );
+
+  // Load all submissions
+  const { data: submissions, error: sErr } = await supabase
+    .from("wrestling_submissions")
+    .select("id, user_id")
+    .eq("event_id", eventId);
+  if (sErr) {
+    return { ok: false, error: `Failed to load submissions: ${sErr.message}` };
+  }
+
+  for (const sub of submissions ?? []) {
+    const { data: answers } = await supabase
+      .from("wrestling_answers")
+      .select("id, question_id, answer_value")
+      .eq("submission_id", sub.id);
+
+    let totalScore = 0;
+    for (const q of questions) {
+      const answer = answers?.find((a) => a.question_id === q.id);
+      if (!answer) continue;
+
+      if (q.correct_answer === null || q.correct_answer === undefined) {
+        // Not a graded question — clear any previous scoring.
+        await supabase
+          .from("wrestling_answers")
+          .update({ is_correct: null, points_earned: null })
+          .eq("id", answer.id);
+        continue;
+      }
+
+      const isCorrect = compareAnswers(
+        q.question_type,
+        answer.answer_value,
+        q.correct_answer
+      );
+      const earned = isCorrect ? q.points ?? 1 : 0;
+      totalScore += earned;
+
+      await supabase
+        .from("wrestling_answers")
+        .update({ is_correct: isCorrect, points_earned: earned })
+        .eq("id", answer.id);
+    }
+
+    await supabase
+      .from("wrestling_submissions")
+      .update({ score: totalScore, max_score: maxScore })
+      .eq("id", sub.id);
+  }
+
+  const { error: markErr } = await supabase
+    .from("wrestling_events")
+    .update({ is_graded: true })
+    .eq("id", eventId);
+  if (markErr) {
+    return {
+      ok: false,
+      error: `Scored submissions, but failed to mark event graded: ${markErr.message}`,
+    };
+  }
+
+  revalidatePath(`/wrestling/${eventId}`);
+  revalidatePath(`/admin/wrestling/${eventId}`);
+  revalidatePath("/wrestling");
+  revalidatePath("/admin");
+
+  return {
+    ok: true,
+    graded: submissions?.length ?? 0,
+    scored_questions: gradedQuestions.length,
+    total_points: maxScore,
+  };
+}
+
+function compareAnswers(
+  type: string,
+  submitted: unknown,
+  correct: unknown
+): boolean {
+  if (submitted === null || submitted === undefined) return false;
+  if (correct === null || correct === undefined) return false;
+
+  switch (type) {
+    case "short_answer": {
+      const s = String(submitted).trim().toLowerCase();
+      const c = String(correct).trim().toLowerCase();
+      return s.length > 0 && s === c;
+    }
+    case "multiple_choice":
+    case "dropdown":
+      return String(submitted) === String(correct);
+    case "checkbox": {
+      const subArr = Array.isArray(submitted)
+        ? submitted.map(String)
+        : [];
+      const corArr = Array.isArray(correct) ? correct.map(String) : [];
+      if (subArr.length !== corArr.length) return false;
+      const s1 = [...subArr].sort();
+      const s2 = [...corArr].sort();
+      return s1.every((v, i) => v === s2[i]);
+    }
+    default:
+      return false;
+  }
+}
+
 function emptyToNull(
   v: string | string[] | null | undefined
 ): string | string[] | null {

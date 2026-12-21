@@ -6,6 +6,7 @@ import EditEventForm, {
   type EventInitialData,
   type QuestionDraft,
 } from "./form";
+import GradingPanel from "./grading-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,14 @@ export default async function AdminEventPage({
     questions,
   };
 
+  const questionsWithCorrect = questions.filter(
+    (q) => q.correct_answer !== null && q.correct_answer !== undefined
+  ).length;
+  const { count: submissionsCount } = await supabase
+    .from("wrestling_submissions")
+    .select("id", { count: "exact", head: true })
+    .eq("event_id", id);
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -95,6 +104,14 @@ export default async function AdminEventPage({
           </p>
         )}
       </header>
+
+      <GradingPanel
+        eventId={event.id}
+        isGraded={event.is_graded}
+        totalQuestions={questions.length}
+        questionsWithCorrect={questionsWithCorrect}
+        submissionsCount={submissionsCount ?? 0}
+      />
 
       <EditEventForm initialData={initialData} />
     </div>
