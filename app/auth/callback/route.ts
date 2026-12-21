@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { originFromRequest } from "@/lib/url";
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -9,7 +10,8 @@ export async function GET(request: NextRequest) {
   const oauthError =
     searchParams.get("error_description") || searchParams.get("error");
 
-  const errorUrl = new URL("/sign-in", request.url);
+  const origin = originFromRequest(request);
+  const errorUrl = new URL("/sign-in", origin);
 
   if (oauthError) {
     errorUrl.searchParams.set("error", toTag(oauthError));
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(errorUrl);
   }
 
-  return NextResponse.redirect(new URL(next, request.url));
+  return NextResponse.redirect(new URL(next, origin));
 }
 
 function toTag(msg: string): string {

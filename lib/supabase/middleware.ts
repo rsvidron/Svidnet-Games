@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { originFromRequest } from "@/lib/url";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -42,8 +43,8 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/favicon");
 
   if (!user && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/sign-in";
+    const origin = originFromRequest(request);
+    const url = new URL("/sign-in", origin);
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
