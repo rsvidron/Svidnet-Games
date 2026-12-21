@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { LogOut } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 
 export default async function AuthedLayout({
@@ -23,38 +24,23 @@ export default async function AuthedLayout({
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-white/5 bg-bg-raised/80 backdrop-blur">
-        <nav className="max-w-5xl mx-auto px-4 h-14 flex items-center gap-6">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-bg/85 backdrop-blur">
+        <nav className="mx-auto max-w-6xl px-4 h-14 flex items-center gap-1 sm:gap-2">
           <Link
             href="/"
-            className="text-display text-xl tracking-poster text-fg hover:text-fg"
+            className="mr-4 text-display text-xl tracking-poster text-fg hover:text-fg"
           >
-            Svid<span className="text-wrestling">net</span>
+            Svid<span className="text-accent">net</span>
           </Link>
-          <Link
-            href="/wrestling"
-            className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
-          >
-            Wrestling
-          </Link>
-          <Link
-            href="/movies"
-            className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
-          >
-            Movies
-          </Link>
-          {isAdmin && (
-            <Link
-              href="/admin"
-              className="text-fg-muted hover:text-fg text-sm uppercase tracking-wider"
-            >
-              Admin
-            </Link>
-          )}
-          <div className="ml-auto flex items-center gap-3 text-sm">
+
+          <NavLink href="/movies" label="Movies" />
+          <NavLink href="/wrestling" label="Wrestling" />
+          {isAdmin && <NavLink href="/admin" label="Admin" />}
+
+          <div className="ml-auto flex items-center gap-2 text-sm">
             <Link
               href="/profile"
-              className="flex items-center gap-2 text-fg-muted hover:text-fg"
+              className="flex items-center gap-2 rounded-full bg-bg-raised ring-1 ring-border hover:ring-border-strong hover:bg-bg-hover transition-colors px-2 py-1"
               aria-label="Edit your profile"
             >
               {avatarUrl ? (
@@ -62,28 +48,42 @@ export default async function AuthedLayout({
                 <img
                   src={avatarUrl}
                   alt=""
-                  className="w-6 h-6 rounded-full object-cover ring-1 ring-white/10"
+                  className="w-6 h-6 rounded-full object-cover"
                 />
               ) : (
-                <span className="w-6 h-6 rounded-full bg-bg ring-1 ring-white/10 inline-flex items-center justify-center text-[10px] text-fg-muted">
+                <span className="w-6 h-6 rounded-full bg-accent/20 text-accent inline-flex items-center justify-center text-xs font-semibold">
                   {displayName.slice(0, 1).toUpperCase()}
                 </span>
               )}
-              <span>{displayName}</span>
+              <span className="hidden sm:inline text-fg-muted">
+                {displayName}
+              </span>
             </Link>
             <form action="/auth/sign-out" method="post">
               <button
                 type="submit"
-                className="text-fg-muted hover:text-fg"
+                className="btn-ghost p-2"
                 aria-label="Sign out"
+                title="Sign out"
               >
-                Sign out
+                <LogOut className="w-4 h-4" />
               </button>
             </form>
           </div>
         </nav>
       </header>
-      <main className="max-w-5xl mx-auto px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
+  );
+}
+
+function NavLink({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      className="rounded-md px-3 py-1.5 text-sm text-fg-muted hover:text-fg hover:bg-bg-raised transition-colors"
+    >
+      {label}
+    </Link>
   );
 }

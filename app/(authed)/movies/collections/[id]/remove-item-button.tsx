@@ -29,7 +29,7 @@ export default function RemoveItemButton({
           router.refresh();
         });
       }}
-      className="w-6 h-6 inline-flex items-center justify-center rounded-full bg-bg/80 ring-1 ring-white/20 text-fg-muted hover:text-wrestling hover:ring-wrestling/50 backdrop-blur disabled:opacity-50"
+      className="w-6 h-6 inline-flex items-center justify-center rounded-full bg-bg/90 ring-1 ring-border text-fg-muted hover:text-danger hover:ring-danger/50 backdrop-blur transition-colors disabled:opacity-50"
     >
       <X className="w-3.5 h-3.5" />
     </button>

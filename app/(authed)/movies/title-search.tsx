@@ -76,8 +76,8 @@ export default function TitleSearch() {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          placeholder="Movie, show, actor, director…"
-          className="w-full rounded-xl bg-bg-raised px-4 py-3.5 pl-12 pr-10 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/60 text-base"
+          placeholder="Search movies, shows, actors, directors…"
+          className="w-full rounded-xl bg-bg-raised px-4 py-3.5 pl-12 pr-10 ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-accent placeholder:text-fg-subtle text-base"
         />
         {query && (
           <button
@@ -95,7 +95,7 @@ export default function TitleSearch() {
       </div>
 
       {showDropdown && (
-        <div className="absolute z-20 mt-2 w-full rounded-xl bg-bg-raised ring-1 ring-white/10 shadow-xl overflow-hidden">
+        <div className="absolute z-20 mt-2 w-full rounded-xl bg-bg-raised ring-1 ring-border shadow-card overflow-hidden">
           {pending && results.length === 0 && (
             <div className="p-4 text-sm text-fg-muted">Searching…</div>
           )}
@@ -109,7 +109,7 @@ export default function TitleSearch() {
                   <Link
                     href={hrefFor(r)}
                     onClick={() => setOpen(false)}
-                    className="flex gap-3 items-center p-3 hover:bg-white/5 transition"
+                    className="flex gap-3 items-center p-3 hover:bg-bg-hover transition-colors"
                   >
                     {r.media_type === "person" ? (
                       <PersonRow result={r} />

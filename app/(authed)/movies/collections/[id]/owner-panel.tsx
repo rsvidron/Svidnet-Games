@@ -82,9 +82,9 @@ export default function OwnerPanel({
   }
 
   return (
-    <section className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-4">
+    <section className="card p-4">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="text-[10px] uppercase tracking-wider text-fg-muted">
+        <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
           Owner controls
         </div>
         {!editing && (
@@ -105,7 +105,7 @@ export default function OwnerPanel({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={80}
-            className="w-full rounded-md bg-bg px-3 py-2 ring-1 ring-white/10 focus:ring-movie focus:outline-none text-sm"
+            className="w-full rounded-lg px-3 py-2 text-sm"
             placeholder="List title"
           />
           <textarea
@@ -113,7 +113,7 @@ export default function OwnerPanel({
             onChange={(e) => setDescription(e.target.value)}
             maxLength={500}
             rows={2}
-            className="w-full rounded-md bg-bg px-3 py-2 ring-1 ring-white/10 focus:ring-movie focus:outline-none text-sm resize-none"
+            className="w-full rounded-lg px-3 py-2 text-sm resize-none"
             placeholder="Description (optional)"
           />
           <label className="flex items-center gap-2 text-sm cursor-pointer">
@@ -121,7 +121,7 @@ export default function OwnerPanel({
               type="checkbox"
               checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="w-4 h-4 accent-movie"
+              className="w-4 h-4 accent-accent"
             />
             <span className="text-fg-muted">
               Public <span className="opacity-60">(anyone with the link can view)</span>
@@ -132,7 +132,7 @@ export default function OwnerPanel({
               type="button"
               onClick={save}
               disabled={pending}
-              className="inline-flex items-center gap-1 rounded-sm bg-movie px-3 py-1.5 text-xs text-display tracking-poster text-black hover:opacity-90 disabled:opacity-50"
+              className="btn-primary text-xs px-3 py-1.5"
             >
               <Check className="w-3 h-3" /> Save
             </button>
@@ -145,7 +145,7 @@ export default function OwnerPanel({
                 setIsPublic(initialIsPublic);
                 setError(null);
               }}
-              className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
+              className="btn-ghost text-xs px-2 py-1.5"
             >
               <X className="w-3 h-3" /> Cancel
             </button>
@@ -153,18 +153,18 @@ export default function OwnerPanel({
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="inline-flex items-center gap-1 text-fg-muted">
+          <span className="chip">
             {initialIsPublic ? (
-              <><Globe className="w-3.5 h-3.5" /> Public</>
+              <><Globe className="w-3 h-3" /> Public</>
             ) : (
-              <><Lock className="w-3.5 h-3.5" /> Private</>
+              <><Lock className="w-3 h-3" /> Private</>
             )}
           </span>
           {initialIsPublic && (
             <button
               type="button"
               onClick={copyLink}
-              className="inline-flex items-center gap-1 rounded-md bg-bg px-2 py-1 text-xs ring-1 ring-white/10 hover:ring-movie/50"
+              className="btn-secondary text-xs px-2.5 py-1"
             >
               <Link2 className="w-3 h-3" />
               {copied ? "Copied!" : "Copy share link"}
@@ -175,7 +175,7 @@ export default function OwnerPanel({
               type="button"
               onClick={remove}
               disabled={pending}
-              className="inline-flex items-center gap-1 text-xs text-wrestling hover:bg-wrestling/10 px-2 py-1 rounded ml-auto"
+              className="inline-flex items-center gap-1 text-xs text-danger hover:bg-danger/10 px-2 py-1 rounded transition-colors ml-auto"
             >
               <Trash2 className="w-3 h-3" /> Delete list
             </button>
@@ -184,7 +184,7 @@ export default function OwnerPanel({
       )}
 
       {error && (
-        <p className="mt-2 text-xs text-wrestling">{error}</p>
+        <p className="mt-2 text-xs text-danger">{error}</p>
       )}
     </section>
   );

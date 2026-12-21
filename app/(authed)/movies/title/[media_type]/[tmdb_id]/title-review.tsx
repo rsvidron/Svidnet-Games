@@ -35,15 +35,15 @@ type TitleMeta = {
 const statusLabels: Record<Status, { text: string; chipClass: string }> = {
   watchlist: {
     text: "Watchlist",
-    chipClass: "bg-bg ring-white/10 text-fg-muted",
+    chipClass: "bg-bg-muted ring-border text-fg",
   },
   watched: {
     text: "Watched",
-    chipClass: "bg-movie/15 ring-movie/40 text-movie",
+    chipClass: "bg-accent/15 ring-accent/40 text-accent-soft",
   },
   dropped: {
     text: "Dropped",
-    chipClass: "bg-wrestling/10 ring-wrestling/30 text-wrestling",
+    chipClass: "bg-danger/10 ring-danger/30 text-danger",
   },
 };
 
@@ -136,26 +136,26 @@ export default function TitleReview({
 
   if (!review) {
     return (
-      <div className="rounded-xl bg-bg-raised p-4 ring-1 ring-white/5 space-y-3">
-        <div className="text-display text-xs tracking-poster text-fg-muted">
+      <div className="card p-4 space-y-3">
+        <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
           Your library
         </div>
         <button
           type="button"
           onClick={handleAdd}
           disabled={pending}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-movie px-4 py-2.5 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50"
+          className="btn-primary w-full"
         >
           <Plus className="w-4 h-4" /> Add to watchlist
         </button>
-        {error && <p className="text-xs text-wrestling">{error}</p>}
+        {error && <p className="text-xs text-danger">{error}</p>}
       </div>
     );
   }
 
   return (
-    <div className="rounded-xl bg-bg-raised p-4 ring-1 ring-white/5 space-y-3">
-      <div className="text-display text-xs tracking-poster text-fg-muted">
+    <div className="card p-4 space-y-3">
+      <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
         Your library
       </div>
 
@@ -168,10 +168,10 @@ export default function TitleReview({
               key={s}
               type="button"
               onClick={() => setStatus(s)}
-              className={`text-xs px-2 py-1 rounded-full ring-1 transition ${
+              className={`text-xs px-2.5 py-1 rounded-full ring-1 transition-colors ${
                 isOn
                   ? statusLabels[s].chipClass
-                  : "bg-bg ring-white/10 text-fg-muted hover:ring-white/30"
+                  : "bg-bg-muted ring-border text-fg-muted hover:ring-border-strong hover:text-fg"
               }`}
             >
               {statusLabels[s].text}
@@ -267,17 +267,17 @@ export default function TitleReview({
         rows={3}
         maxLength={2000}
         placeholder="Notes (optional)"
-        className="w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie text-sm placeholder:text-fg-muted/50"
+        className="w-full rounded-lg bg-bg px-3 py-2 text-sm placeholder:text-fg-subtle"
       />
 
-      {error && <p className="text-xs text-wrestling">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
 
       <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={handleDelete}
           disabled={pending}
-          className="inline-flex items-center gap-1 text-xs text-wrestling hover:bg-wrestling/10 px-2 py-1 rounded disabled:opacity-50"
+          className="inline-flex items-center gap-1 text-xs text-danger hover:bg-danger/10 px-2 py-1 rounded transition-colors disabled:opacity-50"
         >
           <Trash2 className="w-3 h-3" /> Remove
         </button>
@@ -285,16 +285,16 @@ export default function TitleReview({
           type="button"
           onClick={handleSave}
           disabled={pending}
-          className="inline-flex items-center gap-1 rounded-sm bg-movie px-4 py-1.5 text-xs text-display tracking-poster text-black hover:opacity-90 disabled:opacity-50"
+          className="btn-primary text-xs px-3 py-1.5"
         >
           <Check className="w-3 h-3" /> Save
         </button>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 pt-1">
         <Star className="w-3 h-3 text-gold" />
         <span className="text-[10px] text-fg-muted">
-          Changes save together — Save when you&apos;re done.
+          Changes save together — tap Save when you&apos;re done.
         </span>
       </div>
     </div>

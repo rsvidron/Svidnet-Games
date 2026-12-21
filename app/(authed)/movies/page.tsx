@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Library, Star, Trophy, Film, Tv, ListPlus, Globe, Plus } from "lucide-react";
+import { Film, Tv, Globe, Plus, ArrowRight } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import TitleSearch from "./title-search";
 
@@ -132,213 +132,229 @@ export default async function MoviesPage() {
   }
 
   return (
-    <div className="space-y-10 max-w-4xl mx-auto">
-      {/* Header */}
-      <header className="text-center sm:text-left">
-        <div className="inline-block mb-2 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
-          Rankings
-        </div>
-        <h1 className="text-display text-5xl sm:text-7xl leading-none">
-          Movies &amp; <span className="text-movie">Takes</span>
+    <div className="space-y-12">
+      {/* Header — Overseerr-style: title left, big search below */}
+      <header className="pt-2">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+          Discover
         </h1>
-        <p className="text-fg-muted mt-3 text-base">
-          Look up any film, rank franchises against friends, track what
-          you&apos;ve seen.
+        <p className="text-fg-muted mt-1 text-sm">
+          Search anything on TMDB, track what you&apos;re watching, share lists.
         </p>
       </header>
 
-      {/* 1. Search */}
       <section>
         <TitleSearch />
       </section>
 
-      {/* 2. Collections */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-display text-xs tracking-poster text-fg-muted">
-            <Trophy className="w-3 h-3 inline mr-1 -mt-0.5" />
-            Collections to rank
-          </h2>
-          <Link
-            href="/movies/new"
-            className="text-xs text-fg-muted hover:text-fg"
-          >
-            + Make your own list
-          </Link>
-        </div>
-        {activeCollections.length === 0 ? (
-          <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
-            No collections yet. Admin can seed one from a TMDB franchise.
-          </div>
-        ) : (
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {activeCollections.map((c) => {
-              const items = collectionItemCounts.get(c.id) ?? 0;
-              const rankers = collectionRankerCounts.get(c.id) ?? 0;
-              return (
-                <li key={c.id}>
-                  <Link
-                    href={`/movies/collections/${c.id}`}
-                    className="group block rounded-xl overflow-hidden ring-1 ring-white/5 bg-bg-raised hover:ring-movie/50 transition"
-                  >
-                    {c.cover_poster ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`https://image.tmdb.org/t/p/w342${c.cover_poster}`}
-                        alt=""
-                        className="w-full aspect-[2/3] object-cover"
-                      />
-                    ) : (
-                      <div className="w-full aspect-[2/3] bg-bg" />
-                    )}
-                    <div className="p-3">
-                      <div className="font-semibold text-sm truncate group-hover:text-movie">
-                        {c.title}
-                      </div>
-                      <div className="text-[10px] text-fg-muted mt-1 flex items-center gap-2">
-                        <span>{items} titles</span>
-                        <span className="opacity-40">·</span>
-                        <span>
-                          {rankers} ranker{rankers === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      {/* Watchlist — the Overseerr "Continue" row */}
+      {recentWatchlist.length > 0 && (
+        <SectionRow
+          title="Your watchlist"
+          count={libraryCounts.watchlist}
+          cta={{ href: "/movies/library", label: "View library" }}
+        >
+          <PosterRow>
+            {recentWatchlist.map((r) => (
+              <PosterTile
+                key={`${r.media_type}:${r.tmdb_id}`}
+                href={`/movies/title/${r.media_type}/${r.tmdb_id}`}
+                title={r.title}
+                posterPath={r.poster_path}
+                mediaType={r.media_type}
+              />
+            ))}
+          </PosterRow>
+        </SectionRow>
+      )}
 
-      {/* 2b. Your own lists (user-created collections) */}
+      {/* My lists — Overseerr-style request/list cards */}
       {user && (
-        <section>
-          <div className="flex items-baseline justify-between mb-4">
-            <h2 className="text-display text-xs tracking-poster text-fg-muted">
-              <ListPlus className="w-3 h-3 inline mr-1 -mt-0.5" />
-              Your lists
-              {myLists.length > 0 && (
-                <span className="opacity-60 ml-1">· {myLists.length}</span>
-              )}
-            </h2>
-            <Link
-              href="/movies/collections/new"
-              className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
-            >
-              <Plus className="w-3 h-3" /> New list
-            </Link>
-          </div>
+        <SectionRow
+          title="Your lists"
+          count={myLists.length}
+          cta={{
+            href: "/movies/collections/new",
+            label: "New list",
+            primary: true,
+          }}
+        >
           {myLists.length === 0 ? (
-            <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+            <EmptyCard>
               You don&apos;t have any lists yet.{" "}
               <Link
                 href="/movies/collections/new"
-                className="text-movie hover:underline"
+                className="text-accent hover:underline"
               >
                 Create one
               </Link>
               .
-            </div>
+            </EmptyCard>
           ) : (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {myLists.map((l) => (
-                <li key={l.id}>
-                  <Link
-                    href={`/movies/collections/${l.id}`}
-                    className="group block rounded-xl ring-1 ring-white/5 bg-bg-raised hover:ring-movie/50 transition p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <div className="font-semibold text-sm truncate group-hover:text-movie">
+                <Link
+                  key={l.id}
+                  href={`/movies/collections/${l.id}`}
+                  className="group card p-4 hover:ring-accent/40 transition-all"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-base truncate group-hover:text-accent">
                         {l.title}
                       </div>
-                      {l.is_public && (
-                        <Globe className="w-3 h-3 text-fg-muted shrink-0" />
+                      {l.description && (
+                        <p className="text-xs text-fg-muted line-clamp-2 mt-1">
+                          {l.description}
+                        </p>
                       )}
                     </div>
-                    {l.description && (
-                      <div className="text-xs text-fg-muted line-clamp-2">
-                        {l.description}
-                      </div>
+                    {l.is_public && (
+                      <Globe className="w-3.5 h-3.5 text-fg-muted shrink-0 mt-1" />
                     )}
-                    <div className="text-[10px] text-fg-muted mt-2">
-                      {l.item_count} title{l.item_count === 1 ? "" : "s"}
-                      {l.is_default_watchlist && (
-                        <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 bg-movie/10 ring-1 ring-movie/30 text-movie uppercase tracking-wider text-[9px] rounded-sm">
-                          Watchlist
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                </li>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="text-xs text-fg-muted">
+                      {l.item_count} {l.item_count === 1 ? "title" : "titles"}
+                    </span>
+                    {l.is_default_watchlist && (
+                      <span className="chip text-[10px] bg-accent/15 text-accent-soft ring-accent/30">
+                        Watchlist
+                      </span>
+                    )}
+                  </div>
+                </Link>
               ))}
-            </ul>
+            </div>
           )}
-        </section>
+        </SectionRow>
       )}
 
-      {/* 3. Watchlist — inline poster strip, full library one click away */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-display text-xs tracking-poster text-fg-muted">
-            <Library className="w-3 h-3 inline mr-1 -mt-0.5" />
-            Your watchlist
-            {libraryCounts.watchlist > 0 && (
-              <span className="opacity-60 ml-1">· {libraryCounts.watchlist}</span>
-            )}
-          </h2>
-          <Link
-            href="/movies/library"
-            className="text-xs text-fg-muted hover:text-fg"
-          >
-            View library
-            {libraryCounts.watched > 0 && (
-              <span className="ml-1 inline-flex items-center gap-0.5">
-                <Star className="w-3 h-3 text-gold" />
-                {libraryCounts.watched}
-              </span>
-            )}{" "}
-            →
-          </Link>
-        </div>
-        {recentWatchlist.length === 0 ? (
-          <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
-            Nothing on your watchlist yet. Search above and tap a title to add
-            it.
-          </div>
+      {/* Admin-curated collections */}
+      <SectionRow
+        title="Collections to rank"
+        count={activeCollections.length}
+      >
+        {activeCollections.length === 0 ? (
+          <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
         ) : (
-          <ul className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-3">
-            {recentWatchlist.map((r) => {
-              const Icon = r.media_type === "tv" ? Tv : Film;
+          <PosterRow>
+            {activeCollections.map((c) => {
+              const items = collectionItemCounts.get(c.id) ?? 0;
+              const rankers = collectionRankerCounts.get(c.id) ?? 0;
               return (
-                <li key={`${r.media_type}:${r.tmdb_id}`}>
-                  <Link
-                    href={`/movies/title/${r.media_type}/${r.tmdb_id}`}
-                    title={r.title}
-                    className="group block"
-                  >
-                    {r.poster_path ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={`https://image.tmdb.org/t/p/w185${r.poster_path}`}
-                        alt=""
-                        className="w-full aspect-[2/3] rounded-lg object-cover ring-1 ring-white/10 group-hover:ring-movie/60 transition"
-                      />
-                    ) : (
-                      <div className="w-full aspect-[2/3] rounded-lg bg-bg-raised ring-1 ring-white/10 flex items-center justify-center">
-                        <Icon className="w-5 h-5 text-fg-muted" />
-                      </div>
-                    )}
-                    <div className="text-[11px] font-medium mt-1 line-clamp-2 group-hover:text-movie">
-                      {r.title}
-                    </div>
-                  </Link>
-                </li>
+                <PosterTile
+                  key={c.id}
+                  href={`/movies/collections/${c.id}`}
+                  title={c.title}
+                  subtitle={`${items} titles · ${rankers} ${rankers === 1 ? "ranker" : "rankers"}`}
+                  posterPath={c.cover_poster}
+                />
               );
             })}
-          </ul>
+          </PosterRow>
         )}
-      </section>
+      </SectionRow>
     </div>
+  );
+}
+
+function SectionRow({
+  title,
+  count,
+  cta,
+  children,
+}: {
+  title: string;
+  count?: number;
+  cta?: { href: string; label: string; primary?: boolean };
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-semibold tracking-tight">
+          {title}
+          {typeof count === "number" && count > 0 && (
+            <span className="text-fg-muted font-normal ml-2 text-sm">
+              {count}
+            </span>
+          )}
+        </h2>
+        {cta && (
+          <Link
+            href={cta.href}
+            className={
+              cta.primary
+                ? "btn-primary text-xs px-3 py-1.5"
+                : "inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
+            }
+          >
+            {cta.primary && <Plus className="w-3.5 h-3.5" />}
+            {cta.label}
+            {!cta.primary && <ArrowRight className="w-3.5 h-3.5" />}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PosterRow({ children }: { children: React.ReactNode }) {
+  return (
+    <ul className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x sm:grid sm:grid-cols-4 lg:grid-cols-6 sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+      {children}
+    </ul>
+  );
+}
+
+function PosterTile({
+  href,
+  title,
+  subtitle,
+  posterPath,
+  mediaType,
+}: {
+  href: string;
+  title: string;
+  subtitle?: string;
+  posterPath: string | null;
+  mediaType?: "movie" | "tv";
+}) {
+  const Icon = mediaType === "tv" ? Tv : Film;
+  return (
+    <li className="shrink-0 w-28 sm:w-auto snap-start">
+      <Link href={href} className="poster-link block" title={title}>
+        {posterPath ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`https://image.tmdb.org/t/p/w342${posterPath}`}
+            alt=""
+            className="w-full aspect-[2/3] object-cover"
+          />
+        ) : (
+          <div className="w-full aspect-[2/3] bg-bg-muted flex items-center justify-center">
+            <Icon className="w-6 h-6 text-fg-subtle" />
+          </div>
+        )}
+      </Link>
+      <div className="mt-2 px-0.5">
+        <div className="text-xs sm:text-sm font-medium line-clamp-2">
+          {title}
+        </div>
+        {subtitle && (
+          <div className="text-[10px] sm:text-xs text-fg-muted mt-0.5">
+            {subtitle}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function EmptyCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="card p-8 text-center text-sm text-fg-muted">{children}</div>
   );
 }

@@ -5,15 +5,33 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Neutral dark surfaces, cool gray tint (Overseerr-ish).
         bg: {
-          DEFAULT: "#0a0a0f",
-          raised: "#141418",
-          muted: "#1d1d22",
+          DEFAULT: "#0d0f14",
+          raised: "#161922",
+          muted: "#1d212b",
+          hover: "#242836",
         },
         fg: {
-          DEFAULT: "#f5f1e8",
-          muted: "#8f8a80",
+          DEFAULT: "#f3f4f6",
+          muted: "#9ca3af",
+          subtle: "#6b7280",
         },
+        border: {
+          DEFAULT: "#262a36",
+          strong: "#363b4a",
+        },
+        // Primary UI accent — indigo, à la Overseerr.
+        accent: {
+          DEFAULT: "#6366f1",
+          strong: "#4f46e5",
+          soft: "#818cf8",
+        },
+        // Semantic colors.
+        success: "#10b981",
+        warning: "#f59e0b",
+        danger: "#ef4444",
+        // Sub-app theming (unchanged where it matters).
         brand: {
           DEFAULT: "#ef2b2b",
           strong: "#c81c1c",
@@ -35,11 +53,15 @@ const config: Config = {
       letterSpacing: {
         poster: "0.02em",
       },
+      boxShadow: {
+        card: "0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 4px 16px -4px rgba(0, 0, 0, 0.4)",
+        pop: "0 10px 32px -8px rgba(99, 102, 241, 0.35)",
+      },
       backgroundImage: {
         "poster-fallback":
-          "linear-gradient(135deg, #8c0d0d 0%, #ef2b2b 50%, #ffb800 120%)",
-        "grain":
-          "radial-gradient(circle at 20% 10%, rgba(255,184,0,0.06), transparent 40%), radial-gradient(circle at 80% 70%, rgba(239,43,43,0.08), transparent 45%)",
+          "linear-gradient(135deg, #312e81 0%, #6366f1 60%, #22d3ee 120%)",
+        "hero-fade":
+          "linear-gradient(to bottom, rgba(13,15,20,0) 0%, rgba(13,15,20,0.55) 55%, rgba(13,15,20,0.95) 85%, #0d0f14 100%)",
       },
     },
   },

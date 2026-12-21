@@ -92,7 +92,7 @@ export default function AddToListPicker({
         : `In ${inCount} lists`;
 
   return (
-    <div className="rounded-xl bg-bg-raised p-4 ring-1 ring-white/5">
+    <div className="card p-4">
       <details
         ref={detailsRef}
         open={open}
@@ -100,7 +100,7 @@ export default function AddToListPicker({
       >
         <summary className="flex items-center justify-between cursor-pointer list-none">
           <span className="inline-flex items-center gap-2 text-sm">
-            <ListPlus className="w-4 h-4 text-movie" />
+            <ListPlus className="w-4 h-4 text-accent" />
             <span className="font-semibold">{summary}</span>
           </span>
           <ChevronDown
@@ -125,18 +125,18 @@ export default function AddToListPicker({
                 type="button"
                 disabled={isBusy}
                 onClick={() => toggle(l)}
-                className={`w-full flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm ring-1 transition disabled:opacity-50 ${
+                className={`w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm ring-1 transition-colors disabled:opacity-50 ${
                   isIn
-                    ? "bg-movie/15 ring-movie/40 text-fg"
-                    : "bg-bg ring-white/10 text-fg-muted hover:ring-white/30 hover:text-fg"
+                    ? "bg-accent/15 ring-accent/40 text-fg"
+                    : "bg-bg ring-border text-fg-muted hover:ring-border-strong hover:text-fg"
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-4 h-4 inline-flex items-center justify-center rounded-sm ring-1 ${
+                    className={`w-4 h-4 inline-flex items-center justify-center rounded ring-1 shrink-0 ${
                       isIn
-                        ? "bg-movie ring-movie text-black"
-                        : "ring-white/20"
+                        ? "bg-accent ring-accent text-white"
+                        : "ring-border-strong"
                     }`}
                   >
                     {isIn && <Check className="w-3 h-3" />}
@@ -154,12 +154,12 @@ export default function AddToListPicker({
 
           <Link
             href="/movies/collections/new"
-            className="mt-2 w-full inline-flex items-center justify-center gap-1 rounded-md bg-bg px-2 py-1.5 text-xs text-fg-muted ring-1 ring-white/10 hover:text-fg hover:ring-white/30"
+            className="mt-2 w-full inline-flex items-center justify-center gap-1 rounded-lg bg-bg px-2 py-1.5 text-xs text-fg-muted ring-1 ring-border hover:text-fg hover:ring-border-strong transition-colors"
           >
             <Plus className="w-3 h-3" /> New list
           </Link>
 
-          {error && <p className="text-xs text-wrestling">{error}</p>}
+          {error && <p className="text-xs text-danger">{error}</p>}
         </div>
       </details>
     </div>

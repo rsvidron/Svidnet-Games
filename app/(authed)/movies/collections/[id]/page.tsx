@@ -173,18 +173,18 @@ export default async function CollectionDetailPage({
           <img
             src={`https://image.tmdb.org/t/p/w342${col.cover_poster}`}
             alt=""
-            className="w-28 sm:w-40 rounded-lg ring-1 ring-white/10 object-cover shrink-0"
+            className="w-28 sm:w-40 rounded-xl ring-1 ring-border object-cover shrink-0 shadow-card"
           />
         ) : (
-          <div className="w-28 sm:w-40 aspect-[2/3] rounded-lg bg-bg-raised ring-1 ring-white/10 shrink-0" />
+          <div className="w-28 sm:w-40 aspect-[2/3] rounded-xl bg-bg-raised ring-1 ring-border shrink-0 bg-poster-fallback" />
         )}
         <div className="min-w-0 flex-1">
-          <div className="inline-flex items-center gap-2 mb-2">
-            <span className="px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+          <div className="inline-flex items-center gap-2 mb-3">
+            <span className="chip bg-accent/15 text-accent-soft ring-accent/30">
               {col.is_active ? "Collection" : "List"}
             </span>
             {!col.is_active && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-fg-muted ring-1 ring-white/10 rounded-sm">
+              <span className="chip">
                 {col.is_public ? (
                   <><Globe className="w-3 h-3" /> Public</>
                 ) : (
@@ -193,7 +193,7 @@ export default async function CollectionDetailPage({
               </span>
             )}
           </div>
-          <h1 className="text-display text-3xl sm:text-5xl leading-none">
+          <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight">
             {col.title}
           </h1>
           {col.description && (
@@ -235,44 +235,41 @@ export default async function CollectionDetailPage({
             Titles
           </h2>
           {items.length === 0 ? (
-            <div className="rounded-xl bg-bg-raised p-6 text-center text-sm text-fg-muted ring-1 ring-white/5">
+            <div className="card p-8 text-center text-sm text-fg-muted">
               Nothing here yet. Search for a title and use{" "}
-              <span className="text-movie">Add to list</span> to drop it in.
+              <span className="text-accent">Add to list</span> to drop it in.
             </div>
           ) : (
-            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
               {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="group relative rounded-lg overflow-hidden ring-1 ring-white/5 bg-bg-raised"
-                >
+                <li key={item.id} className="group relative">
                   <Link
                     href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                    className="block"
+                    className="poster-link block"
                   >
                     {item.poster_path ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={`https://image.tmdb.org/t/p/w342${item.poster_path}`}
                         alt=""
-                        className="w-full aspect-[2/3] object-cover group-hover:opacity-80 transition"
+                        className="w-full aspect-[2/3] object-cover"
                       />
                     ) : (
-                      <div className="w-full aspect-[2/3] bg-bg" />
+                      <div className="w-full aspect-[2/3] bg-bg-muted" />
                     )}
-                    <div className="p-2">
-                      <div className="text-sm font-semibold truncate group-hover:text-movie">
-                        {item.title}
-                      </div>
-                      {item.release_year && (
-                        <div className="text-[10px] text-fg-muted">
-                          {item.release_year}
-                        </div>
-                      )}
-                    </div>
                   </Link>
+                  <div className="mt-2 px-0.5">
+                    <div className="text-xs sm:text-sm font-medium line-clamp-2 group-hover:text-accent transition-colors">
+                      {item.title}
+                    </div>
+                    {item.release_year && (
+                      <div className="text-[10px] text-fg-muted mt-0.5">
+                        {item.release_year}
+                      </div>
+                    )}
+                  </div>
                   {isOwner && (
-                    <div className="absolute top-2 right-2">
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <RemoveItemButton
                         itemId={item.id}
                         title={item.title}

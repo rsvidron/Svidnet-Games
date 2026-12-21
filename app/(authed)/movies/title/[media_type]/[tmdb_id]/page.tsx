@@ -161,90 +161,93 @@ export default async function TitlePage({ params }: { params: Params }) {
   const Icon = title.media_type === "tv" ? Tv : Film;
 
   return (
-    <div className="-mx-4 sm:-mx-6">
-      {/* Backdrop hero with gradient */}
+    <div className="-mx-4 sm:-mx-6 lg:-mx-8">
+      {/* Backdrop hero — tall, with layered gradient fading to bg */}
       <div className="relative">
         {backdrop && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={backdrop}
             alt=""
-            className="w-full h-64 sm:h-96 object-cover opacity-30"
+            className="w-full h-72 sm:h-[26rem] object-cover"
           />
         )}
         <div
-          className={`${backdrop ? "absolute inset-0" : ""} bg-gradient-to-b from-transparent via-bg/60 to-bg`}
+          className={`${backdrop ? "absolute inset-0" : ""} bg-hero-fade`}
         />
       </div>
 
-      <div className={`px-4 sm:px-6 ${backdrop ? "-mt-40 sm:-mt-56" : ""} relative`}>
+      <div className={`px-4 sm:px-6 lg:px-8 ${backdrop ? "-mt-48 sm:-mt-64" : "pt-4"} relative`}>
         <Link
           href="/movies"
-          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-4"
+          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-6"
         >
           <ChevronLeft className="w-4 h-4" />
-          Movies
+          Back
         </Link>
 
-        <div className="flex gap-5 items-start">
+        <div className="flex flex-col sm:flex-row gap-6 items-start">
           {poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={poster}
               alt=""
-              className="w-32 sm:w-44 rounded-lg ring-1 ring-white/10 shrink-0 shadow-xl"
+              className="w-36 sm:w-48 rounded-xl ring-1 ring-border shrink-0 shadow-card"
             />
           ) : (
-            <div className="w-32 sm:w-44 aspect-[2/3] bg-bg-raised rounded-lg ring-1 ring-white/10 shrink-0" />
+            <div className="w-36 sm:w-48 aspect-[2/3] bg-bg-raised rounded-xl ring-1 ring-border shrink-0" />
           )}
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="chip bg-accent/15 text-accent-soft ring-accent/30">
               <Icon className="w-3 h-3" />
               {title.media_type === "tv" ? "TV Series" : "Movie"}
             </div>
-            <h1 className="text-display text-3xl sm:text-5xl leading-none">
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
               {title.title}
             </h1>
             {title.original_title && (
-              <div className="text-xs text-fg-muted italic">
+              <div className="text-sm text-fg-muted italic">
                 {title.original_title}
               </div>
             )}
             {title.tagline && (
-              <div className="text-sm text-fg-muted italic">
+              <div className="text-base text-fg-muted italic">
                 “{title.tagline}”
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted pt-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted pt-1">
               {title.release_year && (
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" />
                   {title.release_year}
                 </span>
               )}
               {title.runtime_minutes && (
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" />
                   {formatRuntime(title.runtime_minutes)}
                 </span>
               )}
               {title.vote_average && title.vote_average > 0 && (
                 <span>
-                  TMDB {title.vote_average.toFixed(1)}
+                  <span className="text-fg font-medium">
+                    {title.vote_average.toFixed(1)}
+                  </span>{" "}
+                  on TMDB
                   {title.vote_count ? (
-                    <span className="opacity-60"> · {formatVotes(title.vote_count)} votes</span>
+                    <span className="opacity-60">
+                      {" · "}
+                      {formatVotes(title.vote_count)} votes
+                    </span>
                   ) : null}
                 </span>
               )}
             </div>
             {title.genres.length > 0 && (
-              <div className="flex flex-wrap gap-1 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 {title.genres.map((g) => (
-                  <span
-                    key={g}
-                    className="inline-flex text-[10px] uppercase tracking-wider px-2 py-0.5 bg-bg-raised ring-1 ring-white/10 rounded-sm"
-                  >
+                  <span key={g} className="chip">
                     {g}
                   </span>
                 ))}

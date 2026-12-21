@@ -9,16 +9,57 @@
   }
   body {
     @apply bg-bg text-fg antialiased font-sans;
-    background-image: theme("backgroundImage.grain");
-    background-attachment: fixed;
   }
-  a {
-    @apply text-wrestling hover:text-wrestling-ink transition-colors;
+  *:focus-visible {
+    @apply outline-none ring-2 ring-accent/70 ring-offset-2 ring-offset-bg;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="url"],
+  input[type="number"],
+  input[type="file"],
+  textarea,
+  select {
+    @apply bg-bg-raised ring-1 ring-border focus:ring-accent/70 focus:outline-none;
   }
 }
 
 @layer utilities {
   .text-display {
     @apply font-display uppercase tracking-poster;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-strong shadow-pop;
+  }
+  .btn-secondary {
+    @apply btn bg-bg-raised text-fg ring-1 ring-border hover:bg-bg-hover hover:ring-border-strong;
+  }
+  .btn-ghost {
+    @apply btn text-fg-muted hover:text-fg hover:bg-bg-raised;
+  }
+  .card {
+    @apply rounded-2xl bg-bg-raised ring-1 ring-border shadow-card;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-bg-muted px-2.5 py-0.5 text-xs ring-1 ring-border;
+  }
+  .surface-hover {
+    @apply transition-colors hover:bg-bg-hover;
+  }
+  /* Overseerr-style poster hover: subtle scale + overlay. */
+  .poster-link {
+    @apply relative block overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-0.5;
+  }
+  .poster-link::after {
+    content: "";
+    @apply absolute inset-0 bg-accent/0 transition-colors;
+  }
+  .poster-link:hover::after {
+    @apply bg-accent/10;
   }
 }

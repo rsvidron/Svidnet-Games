@@ -17,7 +17,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="text-display text-3xl tracking-poster mb-2">Profile</h1>
+      <h1 className="text-3xl font-semibold tracking-tight mb-2">Profile</h1>
       <p className="text-fg-muted text-sm mb-6">
         Update how you appear to others on Svidnet.
       </p>
