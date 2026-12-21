@@ -13,12 +13,13 @@ export default async function AuthedLayout({
   const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, role")
+    .select("display_name, avatar_url, role")
     .eq("id", user.id)
     .single();
 
   const isAdmin = profile?.role === "admin";
   const displayName = profile?.display_name ?? user.email ?? "You";
+  const avatarUrl = profile?.avatar_url ?? null;
 
   return (
     <div className="min-h-screen">
@@ -51,7 +52,25 @@ export default async function AuthedLayout({
             </Link>
           )}
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-fg-muted">{displayName}</span>
+            <Link
+              href="/profile"
+              className="flex items-center gap-2 text-fg-muted hover:text-fg"
+              aria-label="Edit your profile"
+            >
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  className="w-6 h-6 rounded-full object-cover ring-1 ring-white/10"
+                />
+              ) : (
+                <span className="w-6 h-6 rounded-full bg-bg ring-1 ring-white/10 inline-flex items-center justify-center text-[10px] text-fg-muted">
+                  {displayName.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span>{displayName}</span>
+            </Link>
             <form action="/auth/sign-out" method="post">
               <button
                 type="submit"
