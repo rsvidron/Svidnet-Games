@@ -463,15 +463,28 @@ type Picker = {
   avatar_url: string | null;
 };
 
+const INITIALS_THRESHOLD = 4;
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
 function PickerChip({
   picker,
   isMe,
   isCorrect,
+  compact,
 }: {
   picker: Picker;
   isMe: boolean;
   isCorrect: boolean;
+  compact: boolean;
 }) {
+  const label = isMe ? "You" : picker.display_name;
+  const shown = compact && !isMe ? initialsOf(picker.display_name) : label;
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ${
@@ -482,6 +495,7 @@ function PickerChip({
             : "bg-white/5 ring-white/10 text-fg-muted"
       }`}
       title={picker.display_name}
+      aria-label={picker.display_name}
     >
       {picker.avatar_url ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -493,9 +507,7 @@ function PickerChip({
       ) : (
         <span className="w-4 h-4 rounded-full bg-white/10 inline-block" />
       )}
-      <span className="max-w-[9rem] truncate">
-        {isMe ? "You" : picker.display_name}
-      </span>
+      <span className="max-w-[9rem] truncate">{shown}</span>
     </span>
   );
 }
@@ -590,6 +602,7 @@ function FinalCard({
                                 picker={p}
                                 isMe={p.user_id === currentUserId}
                                 isCorrect={isWinner}
+                                compact={pickers.length > INITIALS_THRESHOLD}
                               />
                             ))}
                           </div>
