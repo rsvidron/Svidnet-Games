@@ -408,15 +408,15 @@ function PosterTile({
       <div className={`${compact ? "mt-1" : "mt-2"} px-0.5`}>
         <div
           className={`${
-            compact ? "text-[11px] leading-tight" : "text-xs"
-          } sm:text-sm font-medium line-clamp-2`}
+            compact ? "text-[11px] leading-tight line-clamp-3" : "text-xs line-clamp-2"
+          } sm:text-sm sm:line-clamp-2 font-medium`}
         >
           {title}
         </div>
         {subtitle && (
           <div
             className={`${
-              compact ? "text-[10px]" : "text-[10px]"
+              compact ? "text-[10px] line-clamp-1" : "text-[10px]"
             } sm:text-xs text-fg-muted mt-0.5`}
           >
             {subtitle}
