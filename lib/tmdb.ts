@@ -473,6 +473,56 @@ export async function tmdbGetTitle(
   };
 }
 
+// ── Lightweight bulk lookup for sidebar widgets ─────────────────────────
+
+export type TmdbTitleLite = {
+  tmdb_id: string;
+  media_type: "movie" | "tv";
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+};
+
+// Strip-down of tmdbGetTitle for places that only need to show a poster +
+// name — no credits, no videos, no external ids, fewer JSON bytes. Cached
+// for an hour like tmdbGetTitle. Swallows errors into null so a widget
+// doesn't blow up a page when one lookup misbehaves.
+export async function tmdbGetTitleLite(
+  mediaType: "movie" | "tv",
+  id: string | number
+): Promise<TmdbTitleLite | null> {
+  const key = process.env.TMDB_API_KEY;
+  if (!key) return null;
+  try {
+    const url =
+      `https://api.themoviedb.org/3/${mediaType}/${encodeURIComponent(String(id))}?` +
+      new URLSearchParams({ language: "en-US", api_key: key }).toString();
+    const r = await fetch(url, {
+      headers: { Accept: "application/json" },
+      next: { revalidate: 3600 },
+    });
+    if (!r.ok) return null;
+    const d = (await r.json()) as {
+      id: number;
+      title?: string;
+      name?: string;
+      poster_path: string | null;
+      release_date?: string;
+      first_air_date?: string;
+    };
+    const dateStr = mediaType === "movie" ? d.release_date : d.first_air_date;
+    return {
+      tmdb_id: String(d.id),
+      media_type: mediaType,
+      title: d.title ?? d.name ?? "Untitled",
+      poster_path: d.poster_path,
+      release_year: dateStr ? dateStr.slice(0, 4) : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 // ── TMDB people (actors, directors, etc.) ────────────────────────────────
 
 export type TmdbPersonResult = {

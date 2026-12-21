@@ -172,6 +172,124 @@ export async function createRequest(
   }
 }
 
+// A thin view of a recently-touched Overseerr media item — enough to render
+// a poster tile with a hover time. Pair with tmdbGetTitleLite to fill in
+// titles / posters, which Overseerr's /media endpoint doesn't carry.
+export type RecentMediaRef = {
+  tmdbId: number;
+  mediaType: "movie" | "tv";
+  status: MediaStatus;
+  // Set on recently-added rows: when Overseerr saw the item land in Plex.
+  mediaAddedAt?: string;
+  // Set on recently-requested rows: when the request was created and by whom.
+  requestedAt?: string;
+  requestedByName?: string | null;
+};
+
+// Overseerr media items that are AVAILABLE, newest-on-Plex first.
+export async function getRecentlyAddedMedia(
+  limit = 8
+): Promise<RecentMediaRef[]> {
+  if (!overseerrConfigured()) return [];
+  try {
+    const res = await overseerrFetch(
+      `/api/v1/media?filter=available&sort=mediaAdded&take=${limit}`
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      results?: Array<{
+        tmdbId?: number;
+        mediaType?: "movie" | "tv";
+        status?: number;
+        mediaAddedAt?: string | null;
+      }>;
+    };
+    return (data.results ?? [])
+      .filter((r) => r.tmdbId && (r.mediaType === "movie" || r.mediaType === "tv"))
+      .map((r) => ({
+        tmdbId: r.tmdbId!,
+        mediaType: r.mediaType!,
+        status: numericStatusToName(r.status),
+        mediaAddedAt: r.mediaAddedAt ?? undefined,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+// Overseerr requests that are NOT yet available — pending approval or
+// still processing through Radarr/Sonarr — newest-requested first.
+export async function getRecentlyRequested(
+  limit = 8
+): Promise<RecentMediaRef[]> {
+  if (!overseerrConfigured()) return [];
+  try {
+    // Pending + processing are the two states that mean "requested, not
+    // yet on Plex". Fetch each and merge; Overseerr has no OR filter.
+    const [pendingRes, processingRes] = await Promise.all([
+      overseerrFetch(
+        `/api/v1/request?filter=pending&sort=added&take=${limit}`
+      ),
+      overseerrFetch(
+        `/api/v1/request?filter=processing&sort=added&take=${limit}`
+      ),
+    ]);
+    type ReqRow = {
+      createdAt?: string;
+      requestedBy?: {
+        displayName?: string | null;
+        username?: string | null;
+        email?: string | null;
+      } | null;
+      media?: {
+        tmdbId?: number;
+        mediaType?: "movie" | "tv";
+        status?: number;
+      } | null;
+    };
+    const rows: ReqRow[] = [];
+    for (const r of [pendingRes, processingRes]) {
+      if (!r.ok) continue;
+      const body = (await r.json()) as { results?: ReqRow[] };
+      rows.push(...(body.results ?? []));
+    }
+    // Dedupe on tmdbId+mediaType (a single title can have both a 1080p and
+    // a 4K request); keep the newest request.
+    const byKey = new Map<string, ReqRow>();
+    for (const r of rows) {
+      if (!r.media?.tmdbId || !r.media?.mediaType) continue;
+      const key = `${r.media.mediaType}:${r.media.tmdbId}`;
+      const prev = byKey.get(key);
+      if (
+        !prev ||
+        new Date(r.createdAt ?? 0).getTime() >
+          new Date(prev.createdAt ?? 0).getTime()
+      ) {
+        byKey.set(key, r);
+      }
+    }
+    return Array.from(byKey.values())
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt ?? 0).getTime() -
+          new Date(a.createdAt ?? 0).getTime()
+      )
+      .slice(0, limit)
+      .map((r) => ({
+        tmdbId: r.media!.tmdbId!,
+        mediaType: r.media!.mediaType!,
+        status: numericStatusToName(r.media!.status),
+        requestedAt: r.createdAt,
+        requestedByName:
+          r.requestedBy?.displayName ||
+          r.requestedBy?.username ||
+          (r.requestedBy?.email ? r.requestedBy.email.split("@")[0] : null),
+      }));
+  } catch {
+    return [];
+  }
+}
+
 function numericStatusToName(n: number | undefined): MediaStatus {
   switch (n) {
     case 2:

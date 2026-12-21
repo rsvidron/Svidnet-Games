@@ -4,6 +4,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import TitleSearch from "./title-search";
 import PlexBadge from "@/components/plex-badge";
+import PlexActivity from "./plex-activity";
 
 export const dynamic = "force-dynamic";
 
@@ -158,6 +159,9 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
+      <div className="grid gap-10 lg:grid-cols-[1fr_280px] items-start">
+        <div className="space-y-12 min-w-0">
+
       {/* Watchlist — the Overseerr "Continue" row */}
       {recentWatchlist.length > 0 && (
         <SectionRow
@@ -269,6 +273,13 @@ export default async function MoviesPage() {
           </PosterRow>
         )}
       </SectionRow>
+        </div>
+
+        {/* Plex activity sidebar — hidden on mobile where it would push the
+            main content down; stacks below on tablet (via lg: breakpoint
+            change) */}
+        <PlexActivity />
+      </div>
     </div>
   );
 }
