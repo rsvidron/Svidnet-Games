@@ -58,10 +58,12 @@ export async function searchForReleases(
   if (parsed.data.media_type === "movie") {
     const movie = await getRadarrMovieByTmdb(parsed.data.tmdb_id);
     if (!movie) {
+      // Fetch a sample of what Radarr actually has so we can report whether
+      // the library is reachable and which tmdbIds live in it near this one.
+      const diag = await radarrDiagnostic(parsed.data.tmdb_id);
       return {
         ok: false,
-        error:
-          "Not in Radarr yet. Request it first (that adds it), then try again.",
+        error: `Not in Radarr library. ${diag}`,
         needsAdd: true,
       };
     }
@@ -133,6 +135,32 @@ export async function grabReleaseAction(
     guid: parsed.data.guid,
     indexerId: parsed.data.indexer_id,
   });
+}
+
+// Fetch a small sample of Radarr's library so a "not found" error tells us
+// what's actually there. Temporary; will remove once we confirm the lookup
+// path works end-to-end.
+async function radarrDiagnostic(targetTmdbId: number): Promise<string> {
+  const url = process.env.RADARR_URL;
+  const apiKey = process.env.RADARR_API_KEY;
+  if (!url || !apiKey) return "Radarr env missing.";
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/api/v3/movie`, {
+      headers: { "X-Api-Key": apiKey },
+      cache: "no-store",
+    });
+    if (!res.ok) return `Library fetch HTTP ${res.status}.`;
+    const all = (await res.json()) as Array<{ tmdbId?: number; title?: string }>;
+    const match = all.find((m) => m.tmdbId === targetTmdbId);
+    if (match) return `Library has it (tmdbId ${targetTmdbId}, "${match.title}") but the filter missed it.`;
+    const near = all.filter((m) => m.tmdbId && Math.abs(m.tmdbId - targetTmdbId) < 500);
+    return `Library size ${all.length}; no row with tmdbId ${targetTmdbId}. Nearby ids: ${near
+      .slice(0, 3)
+      .map((m) => `${m.tmdbId}`)
+      .join(", ") || "none"}.`;
+  } catch (err) {
+    return `Diag failed: ${err instanceof Error ? err.message : String(err)}`;
+  }
 }
 
 function sortReleases(rows: ReleaseRow[]): ReleaseRow[] {
