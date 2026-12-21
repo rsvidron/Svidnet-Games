@@ -114,7 +114,7 @@ export default function DraggableItems({
   return (
     <>
       {error && <p className="mb-2 text-sm text-danger">{error}</p>}
-      <ol className="space-y-2">
+      <ol className="space-y-1.5 sm:space-y-2">
         {items.map((item, i) => {
           const isDragging = dragIndex === i;
           const isOver =
@@ -128,7 +128,7 @@ export default function DraggableItems({
               onDragLeave={handleDragLeave}
               onDrop={(e) => handleDrop(i, e)}
               onDragEnd={handleDragEnd}
-              className={`rounded-2xl bg-bg-raised ring-1 shadow-card p-3 flex gap-3 items-start transition-colors
+              className={`rounded-xl sm:rounded-2xl bg-bg-raised ring-1 shadow-card p-2 sm:p-3 flex gap-2 sm:gap-3 items-center sm:items-start transition-colors
                 ${isDragging ? "opacity-40 ring-accent/50" : "ring-border"}
                 ${isOver ? "ring-2 ring-accent bg-accent/5" : ""}
                 ${pending ? "cursor-wait" : "cursor-grab active:cursor-grabbing"}
@@ -140,13 +140,15 @@ export default function DraggableItems({
               >
                 <GripVertical className="w-4 h-4" />
               </div>
-              <div className="text-2xl font-bold text-accent w-8 shrink-0 text-center self-center tabular-nums">
+              <div className="text-lg sm:text-2xl font-bold text-accent w-6 sm:w-8 shrink-0 text-center self-center tabular-nums">
                 {i + 1}
               </div>
+              {/* Poster — hidden on mobile editing so more rows fit on
+                  screen; the viewer (non-owner) still sees them. */}
               <Link
                 href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
                 aria-label={`Open ${item.title}`}
-                className="shrink-0 self-start"
+                className="hidden sm:block shrink-0 self-start"
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
               >
@@ -165,18 +167,21 @@ export default function DraggableItems({
               <div className="min-w-0 flex-1">
                 <Link
                   href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                  className="font-semibold hover:text-accent transition-colors"
+                  className="font-semibold hover:text-accent transition-colors text-sm sm:text-base line-clamp-1 sm:line-clamp-none"
                   draggable={false}
                 >
                   {item.title}
                 </Link>
-                <div className="text-xs text-fg-muted mt-0.5">
+                {/* Metadata + note hidden on mobile editing to keep rows short. */}
+                <div className="hidden sm:block text-xs text-fg-muted mt-0.5">
                   {item.release_year ?? ""}
                   {item.release_year ? " · " : ""}
                   {item.media_type === "tv" ? "TV" : "Movie"}
                 </div>
                 {item.note && (
-                  <p className="mt-1 text-sm text-fg-subtle">{item.note}</p>
+                  <p className="hidden sm:block mt-1 text-sm text-fg-subtle">
+                    {item.note}
+                  </p>
                 )}
               </div>
               <button
@@ -184,7 +189,7 @@ export default function DraggableItems({
                 onClick={() => handleRemove(item.id, item.title)}
                 disabled={pending}
                 aria-label={`Remove ${item.title}`}
-                className="shrink-0 self-start p-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
+                className="shrink-0 self-center sm:self-start p-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
