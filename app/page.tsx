@@ -20,14 +20,15 @@ export default async function HomePage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden flex items-center justify-center p-4 sm:p-6">
-      {/* Backdrop — two soft colored glows, one per sub-app, so the page
-          reads as "both lives here" before you even look at the cards. */}
+      {/* Backdrop — a warm brand-orange wash up top (tying to the logo
+          star / play triangle) and a cooler indigo pool lower-left for
+          movies. Red for wrestling sits inside the card instead. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           background:
-            "radial-gradient(60% 50% at 20% 25%, rgba(99,102,241,0.22) 0%, rgba(99,102,241,0) 70%), radial-gradient(55% 50% at 85% 80%, rgba(239,43,43,0.18) 0%, rgba(239,43,43,0) 70%)",
+            "radial-gradient(55% 45% at 50% 15%, rgba(242,139,43,0.20) 0%, rgba(242,139,43,0) 70%), radial-gradient(55% 50% at 15% 85%, rgba(99,102,241,0.18) 0%, rgba(99,102,241,0) 70%), radial-gradient(45% 45% at 90% 85%, rgba(239,43,43,0.14) 0%, rgba(239,43,43,0) 70%)",
         }}
       />
 
@@ -69,8 +70,24 @@ export default async function HomePage() {
 
       <div className="w-full max-w-3xl">
         <header className="text-center mb-10 sm:mb-14">
-          <h1 className="text-display text-6xl sm:text-8xl text-fg leading-[0.95]">
-            Svid<span className="text-accent">net</span>
+          <h1 className="flex justify-center">
+            <span className="sr-only">Svidnet</span>
+            {/* Brand logo. The source has a white plate behind black type;
+                invert + hue-rotate flips black→white while keeping the
+                brand orange, and screen blend-mode lets the plate drop
+                out against the dark page background. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/svidnet-logo.webp"
+              alt=""
+              aria-hidden
+              className="h-16 sm:h-24 w-auto select-none"
+              style={{
+                filter: "invert(1) hue-rotate(180deg)",
+                mixBlendMode: "screen",
+              }}
+              draggable={false}
+            />
           </h1>
           <p className="text-fg-muted mt-5 max-w-md mx-auto text-base sm:text-lg">
             Rank the films. Call the PPV. Settle it with friends.
