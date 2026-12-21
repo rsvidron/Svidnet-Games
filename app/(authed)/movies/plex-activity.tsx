@@ -82,7 +82,53 @@ function Section({
         {icon}
         <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
       </div>
-      <ul className="divide-y divide-border -mx-2">
+
+      {/* Mobile: edge-to-edge horizontal poster row. Negative margins
+          escape the card padding so posters can scroll off-screen; px-4
+          and the trailing pr-4 keep the first and last items from being
+          clipped by the card edges. */}
+      <ul className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4 snap-x lg:hidden">
+        {items.map((row) => (
+          <li
+            key={`${row.mediaType}:${row.tmdbId}`}
+            className="shrink-0 w-20 snap-start"
+          >
+            <Link
+              href={`/movies/title/${row.mediaType}/${row.tmdbId}`}
+              className="poster-link block relative"
+              title={row.tmdb.title}
+            >
+              {row.tmdb.poster_path ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`https://image.tmdb.org/t/p/w154${row.tmdb.poster_path}`}
+                  alt=""
+                  className="w-full aspect-[2/3] object-cover"
+                />
+              ) : (
+                <div className="w-full aspect-[2/3] bg-bg-muted flex items-center justify-center">
+                  {row.mediaType === "tv" ? (
+                    <Tv className="w-5 h-5 text-fg-subtle" />
+                  ) : (
+                    <Film className="w-5 h-5 text-fg-subtle" />
+                  )}
+                </div>
+              )}
+              {showStatusChip && (
+                <div className="absolute top-1 right-1">
+                  <StatusDot status={row.status} />
+                </div>
+              )}
+            </Link>
+            <div className="mt-1 text-[10px] text-fg-muted truncate">
+              {formatAgo(row.mediaAddedAt ?? row.requestedAt)}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {/* Desktop: vertical list inside the sidebar. */}
+      <ul className="hidden lg:block divide-y divide-border -mx-2">
         {items.map((row) => (
           <li key={`${row.mediaType}:${row.tmdbId}`}>
             <Link
@@ -131,6 +177,28 @@ function Section({
       </ul>
     </section>
   );
+}
+
+// Tiny coloured dot used in the mobile poster row to signal
+// Downloading / Pending at a glance without eating thumbnail space.
+function StatusDot({ status }: { status: RecentMediaRef["status"] }) {
+  if (status === "PROCESSING") {
+    return (
+      <span
+        className="block w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-bg"
+        title="Downloading"
+      />
+    );
+  }
+  if (status === "PENDING") {
+    return (
+      <span
+        className="block w-2.5 h-2.5 rounded-full bg-warning ring-2 ring-bg"
+        title="Pending"
+      />
+    );
+  }
+  return null;
 }
 
 function StatusChip({ status }: { status: RecentMediaRef["status"] }) {
