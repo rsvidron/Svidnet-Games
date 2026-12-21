@@ -1,22 +1,45 @@
 """
 Database initialization script
-Create tables and seed initial data
+Creates tables and seeds default data. Runs before oauth_server.py on Railway.
 """
 from sqlalchemy import text, select
 from database import Base, engine, SessionLocal
 
-# Import all models so they're registered with Base
-from app.models.user import User, UserProfile, Friendship, Notification
-from app.models.trivia import Category, TriviaQuestion, TriviaAnswer
-from app.models.game import GameMode, GameRoom, GameParticipant, GameSession
-from app.models.page_access import PageAccess
+# Import every model that oauth_server.py uses so each registers with
+# Base.metadata before create_all runs. All models in backend/models/*
+# use the same Base from database.py; app/models/* uses a different Base
+# and must NOT be imported here (its create_all would hit a different
+# metadata and create nothing against this engine).
+from models.user import User, UserProfile  # noqa: F401
+from models.page_access import PageAccess
+
+# Optional modules: import so their tables are registered, but don't fail
+# if a module is missing. Keep this list in sync with oauth_server.py.
+_optional_model_modules = [
+    "models.trivia",
+    "models.friends",
+    "models.admin",
+    "models.links",
+    "models.wordle",
+    "models.sports",
+    "models.sync_metadata",
+    "models.media_review",
+    "models.ranked_list",
+    "models.collection",
+    "models.wrestling",
+]
+for _module_name in _optional_model_modules:
+    try:
+        __import__(_module_name)
+    except ImportError as exc:
+        print(f"⚠ Skipping optional model module {_module_name}: {exc}")
 
 
 def create_tables():
     """Create all database tables"""
     print("Creating database tables...")
     Base.metadata.create_all(bind=engine)
-    print("✅ Database tables created")
+    print(f"✅ Database tables created: {sorted(Base.metadata.tables.keys())}")
 
 
 def seed_page_access():
