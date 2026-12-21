@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { Plus, Lock, Globe2, Users, ListOrdered } from "lucide-react";
+import {
+  Plus,
+  Lock,
+  Globe2,
+  Users,
+  ListOrdered,
+  Library,
+  Star,
+} from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -59,6 +67,24 @@ export default async function MoviesPage() {
           (collectionRankerCounts.get(r.collection_id) ?? 0) + 1
         );
       }
+    }
+  }
+
+  // Personal library (private media_reviews) summary for the quick link.
+  let libraryCounts: Record<string, number> = {
+    all: 0,
+    watchlist: 0,
+    watched: 0,
+    dropped: 0,
+  };
+  if (user) {
+    const { data: statuses } = await supabase
+      .from("media_reviews")
+      .select("status")
+      .eq("user_id", user.id);
+    for (const r of statuses ?? []) {
+      libraryCounts.all++;
+      if (r.status in libraryCounts) libraryCounts[r.status]++;
     }
   }
 
@@ -175,6 +201,33 @@ export default async function MoviesPage() {
             })}
           </ul>
         )}
+      </section>
+
+      {/* Library quick-link */}
+      <section>
+        <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
+          <Library className="w-3 h-3 inline mr-1 -mt-0.5" />
+          Your library
+        </h2>
+        <Link
+          href="/movies/library"
+          className="block rounded-xl bg-bg-raised ring-1 ring-white/5 hover:ring-movie/50 transition p-5 flex items-center justify-between gap-4"
+        >
+          <div className="min-w-0">
+            <div className="font-semibold">Watchlist &amp; reviews</div>
+            <div className="text-xs text-fg-muted mt-1 flex flex-wrap gap-x-3 gap-y-1">
+              <span>{libraryCounts.watchlist} on watchlist</span>
+              <span className="inline-flex items-center gap-1">
+                <Star className="w-3 h-3 text-gold" />
+                {libraryCounts.watched} watched
+              </span>
+              {libraryCounts.dropped > 0 && (
+                <span>{libraryCounts.dropped} dropped</span>
+              )}
+            </div>
+          </div>
+          <span className="text-movie text-sm shrink-0">Open →</span>
+        </Link>
       </section>
 
       <Section

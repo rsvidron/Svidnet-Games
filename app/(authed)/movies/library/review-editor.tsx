@@ -1,0 +1,230 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Trash2, Pencil, Check, X, Star } from "lucide-react";
+import { updateReview, deleteReview } from "./actions";
+import { STATUSES, type Status } from "./constants";
+
+export type Review = {
+  id: string;
+  tmdb_id: string;
+  media_type: "movie" | "tv";
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  status: Status;
+  rating: number | null;
+  review_text: string | null;
+};
+
+const statusLabels: Record<Status, { text: string; chipClass: string }> = {
+  watchlist: {
+    text: "Watchlist",
+    chipClass: "bg-bg ring-white/10 text-fg-muted",
+  },
+  watched: {
+    text: "Watched",
+    chipClass: "bg-movie/15 ring-movie/40 text-movie",
+  },
+  dropped: {
+    text: "Dropped",
+    chipClass: "bg-wrestling/10 ring-wrestling/30 text-wrestling",
+  },
+};
+
+export default function ReviewCard({ review }: { review: Review }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [editing, setEditing] = useState(false);
+
+  const [status, setStatus] = useState<Status>(review.status);
+  const [rating, setRating] = useState<number | null>(review.rating);
+  const [text, setText] = useState(review.review_text ?? "");
+  const [hover, setHover] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleSave() {
+    setError(null);
+    startTransition(async () => {
+      const r = await updateReview({
+        id: review.id,
+        status,
+        rating: status === "watched" ? rating : null,
+        review_text: text || null,
+      });
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setEditing(false);
+      router.refresh();
+    });
+  }
+
+  function handleDelete() {
+    if (!confirm(`Remove "${review.title}" from your library?`)) return;
+    startTransition(async () => {
+      const r = await deleteReview(review.id);
+      if (!r.ok) setError(r.error);
+      router.refresh();
+    });
+  }
+
+  function handleCancel() {
+    setStatus(review.status);
+    setRating(review.rating);
+    setText(review.review_text ?? "");
+    setEditing(false);
+    setError(null);
+  }
+
+  const chip = statusLabels[status];
+
+  return (
+    <div className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-3 flex gap-3">
+      {review.poster_path ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`https://image.tmdb.org/t/p/w154${review.poster_path}`}
+          alt=""
+          className="w-16 rounded-md ring-1 ring-white/10 object-cover shrink-0 self-start"
+        />
+      ) : (
+        <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10 shrink-0" />
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-semibold truncate">{review.title}</div>
+            <div className="text-xs text-fg-muted">
+              {review.release_year ?? "—"} ·{" "}
+              {review.media_type === "tv" ? "TV" : "Movie"}
+            </div>
+          </div>
+          {!editing && (
+            <div className="flex items-center gap-1 shrink-0">
+              <span
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ring-1 ${chip.chipClass}`}
+              >
+                {chip.text}
+              </span>
+              {status === "watched" && rating && (
+                <span className="inline-flex items-center gap-0.5 text-xs text-gold font-semibold">
+                  <Star className="w-3.5 h-3.5 fill-gold" />
+                  {rating}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {editing ? (
+          <div className="mt-3 space-y-3">
+            {/* Status pills */}
+            <div className="flex gap-1">
+              {STATUSES.map((s) => {
+                const isOn = status === s;
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setStatus(s)}
+                    className={`text-xs px-2 py-1 rounded-full ring-1 transition ${
+                      isOn
+                        ? statusLabels[s].chipClass
+                        : "bg-bg ring-white/10 text-fg-muted hover:ring-white/30"
+                    }`}
+                  >
+                    {statusLabels[s].text}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Star rating (only for watched) */}
+            {status === "watched" && (
+              <div className="flex items-center gap-1" onMouseLeave={() => setHover(null)}>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                  const filled = (hover ?? rating ?? 0) >= n;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setRating(rating === n ? null : n)}
+                      onMouseEnter={() => setHover(n)}
+                      aria-label={`${n} / 10`}
+                      className={`text-lg leading-none ${
+                        filled ? "text-gold" : "text-fg-muted/40"
+                      } hover:scale-110 transition-transform`}
+                    >
+                      ★
+                    </button>
+                  );
+                })}
+                {rating && (
+                  <span className="ml-2 text-xs text-fg-muted">{rating} / 10</span>
+                )}
+              </div>
+            )}
+
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={2}
+              maxLength={2000}
+              placeholder="Notes (optional)"
+              className="w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie text-sm placeholder:text-fg-muted/50"
+            />
+
+            {error && <p className="text-xs text-wrestling">{error}</p>}
+
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={pending}
+                className="inline-flex items-center gap-1 text-xs text-wrestling hover:bg-wrestling/10 px-2 py-1 rounded disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" /> Delete
+              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={pending}
+                  className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg px-2 py-1 rounded"
+                >
+                  <X className="w-3 h-3" /> Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={pending}
+                  className="inline-flex items-center gap-1 rounded-sm bg-movie px-3 py-1.5 text-xs text-display tracking-poster text-black hover:opacity-90 disabled:opacity-50"
+                >
+                  <Check className="w-3 h-3" /> Save
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {review.review_text && (
+              <p className="mt-2 text-sm text-fg-muted/80 line-clamp-2">
+                {review.review_text}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="mt-2 inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
+            >
+              <Pencil className="w-3 h-3" /> Edit
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
