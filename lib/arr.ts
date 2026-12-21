@@ -91,34 +91,36 @@ async function arrFetch(
 export async function getRadarrMovieByTmdb(
   tmdbId: number
 ): Promise<RadarrMovieLite | null> {
-  const res = await arrFetch("radarr", `/api/v3/movie/lookup/tmdb?tmdbId=${tmdbId}`);
+  // /api/v3/movie?tmdbId= returns an array of library movies with that
+  // TMDB id (0 or 1 result). This is the only way to be sure the movie
+  // is actually in Radarr's library, which is required before we can
+  // run a release search against it.
+  const res = await arrFetch("radarr", `/api/v3/movie?tmdbId=${tmdbId}`);
   if (!res.ok) return null;
-  const data = (await res.json()) as {
+  const data = (await res.json()) as Array<{
     id?: number;
     title?: string;
     year?: number | null;
     tmdbId?: number;
-  };
-  // Not yet added to Radarr -> id is 0/undefined. Still usable for lookup
-  // but not for release search; interactive search needs a movieId.
-  if (!data.id) return null;
+  }>;
+  const match = data.find((m) => m.id && m.id > 0);
+  if (!match) return null;
   return {
-    id: data.id,
-    title: data.title ?? "",
-    year: data.year ?? null,
-    tmdbId: data.tmdbId ?? tmdbId,
+    id: match.id!,
+    title: match.title ?? "",
+    year: match.year ?? null,
+    tmdbId: match.tmdbId ?? tmdbId,
   };
 }
 
 export async function getSonarrSeriesByTmdb(
   tmdbId: number
 ): Promise<SonarrSeriesLite | null> {
-  // Sonarr indexes by tvdbId, not tmdbId; use the lookup endpoint which
-  // accepts a TMDB id via the "tmdb:" prefix.
-  const res = await arrFetch(
-    "sonarr",
-    `/api/v3/series/lookup?term=${encodeURIComponent(`tmdb:${tmdbId}`)}`
-  );
+  // Sonarr indexes natively by tvdbId. The safest cross-reference is to
+  // fetch the entire library (/api/v3/series) and match by tmdbId, since
+  // the lookup endpoint doesn't necessarily carry the library id back.
+  // For a personal server this list is small (hundreds at most).
+  const res = await arrFetch("sonarr", `/api/v3/series`);
   if (!res.ok) return null;
   const data = (await res.json()) as Array<{
     id?: number;
@@ -127,7 +129,9 @@ export async function getSonarrSeriesByTmdb(
     tmdbId?: number | null;
     seasons?: { seasonNumber: number }[];
   }>;
-  const match = data.find((s) => s.id && s.id > 0);
+  const match = data.find(
+    (s) => s.id && s.id > 0 && (s.tmdbId === tmdbId)
+  );
   if (!match) return null;
   return {
     id: match.id!,
