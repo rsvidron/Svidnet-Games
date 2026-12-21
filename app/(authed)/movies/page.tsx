@@ -267,7 +267,9 @@ export default async function MoviesPage() {
         </SectionRow>
       )}
 
-      {/* Admin-curated collections */}
+      {/* Admin-curated collections — compact size on mobile so this row
+          matches the Plex activity rows below it (same tile width, same
+          label density). Desktop keeps the grid layout. */}
       <SectionRow
         title="Collections to rank"
         count={activeCollections.length}
@@ -275,7 +277,7 @@ export default async function MoviesPage() {
         {activeCollections.length === 0 ? (
           <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
         ) : (
-          <PosterRow>
+          <PosterRow compact>
             {activeCollections.map((c) => {
               const items = collectionItemCounts.get(c.id) ?? 0;
               const rankers = collectionRankerCounts.get(c.id) ?? 0;
@@ -286,6 +288,7 @@ export default async function MoviesPage() {
                   title={c.title}
                   subtitle={`${items} titles · ${rankers} ${rankers === 1 ? "ranker" : "rankers"}`}
                   posterPath={c.cover_poster}
+                  compact
                 />
               );
             })}
@@ -344,9 +347,22 @@ function SectionRow({
   );
 }
 
-function PosterRow({ children }: { children: React.ReactNode }) {
+function PosterRow({
+  children,
+  compact,
+}: {
+  children: React.ReactNode;
+  compact?: boolean;
+}) {
+  // compact: mobile row keeps horizontal scroll but packs tiles at the
+  // same cadence as the Plex activity rows (w-20). Desktop grid is
+  // unchanged — the compact flag only drives mobile width.
   return (
-    <ul className="flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x sm:grid sm:grid-cols-4 lg:grid-cols-6 sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible">
+    <ul
+      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 snap-x sm:grid ${
+        compact ? "sm:grid-cols-5 lg:grid-cols-8" : "sm:grid-cols-4 lg:grid-cols-6"
+      } sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible`}
+    >
       {children}
     </ul>
   );
@@ -359,6 +375,7 @@ function PosterTile({
   posterPath,
   mediaType,
   plexStatus,
+  compact,
 }: {
   href: string;
   title: string;
@@ -366,10 +383,13 @@ function PosterTile({
   posterPath: string | null;
   mediaType?: "movie" | "tv";
   plexStatus?: MediaStatus;
+  compact?: boolean;
 }) {
   const Icon = mediaType === "tv" ? Tv : Film;
   return (
-    <li className="shrink-0 w-28 sm:w-auto snap-start">
+    <li
+      className={`shrink-0 ${compact ? "w-20" : "w-28"} sm:w-auto snap-start`}
+    >
       <Link href={href} className="poster-link block relative" title={title}>
         {posterPath ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -385,12 +405,20 @@ function PosterTile({
         )}
         <PlexBadge status={plexStatus} />
       </Link>
-      <div className="mt-2 px-0.5">
-        <div className="text-xs sm:text-sm font-medium line-clamp-2">
+      <div className={`${compact ? "mt-1" : "mt-2"} px-0.5`}>
+        <div
+          className={`${
+            compact ? "text-[11px] leading-tight" : "text-xs"
+          } sm:text-sm font-medium line-clamp-2`}
+        >
           {title}
         </div>
         {subtitle && (
-          <div className="text-[10px] sm:text-xs text-fg-muted mt-0.5">
+          <div
+            className={`${
+              compact ? "text-[10px]" : "text-[10px]"
+            } sm:text-xs text-fg-muted mt-0.5`}
+          >
             {subtitle}
           </div>
         )}
