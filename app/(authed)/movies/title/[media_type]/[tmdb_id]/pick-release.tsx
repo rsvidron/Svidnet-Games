@@ -145,8 +145,12 @@ export default function PickRelease({
             {/* Body */}
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               {pending && !result && (
-                <div className="text-center text-sm text-fg-muted py-12">
-                  Searching indexers…
+                <div className="text-center text-sm text-fg-muted py-12 space-y-1">
+                  <div>Searching indexers…</div>
+                  <div className="text-[11px] text-fg-subtle">
+                    First time? We&apos;ll add it to Radarr/Sonarr before
+                    searching — this may take ~15s.
+                  </div>
                 </div>
               )}
 

@@ -4,12 +4,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { tmdbSearch, type TmdbResult } from "@/lib/tmdb";
+import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import { STATUSES } from "./constants";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export type SearchResult =
-  | { ok: true; items: TmdbResult[] }
+  | {
+      ok: true;
+      items: TmdbResult[];
+      plexStatuses: Record<string, MediaStatus>;
+    }
   | { ok: false; error: string };
 
 export async function searchTmdb(query: string): Promise<SearchResult> {
@@ -17,7 +22,17 @@ export async function searchTmdb(query: string): Promise<SearchResult> {
   if (!user) return { ok: false, error: "Not signed in." };
   try {
     const items = await tmdbSearch(query);
-    return { ok: true, items };
+    const statuses = await getMediaStatuses(
+      items.map((t) => ({
+        tmdbId: Number(t.tmdb_id),
+        mediaType: t.media_type,
+      }))
+    );
+    const plexStatuses: Record<string, MediaStatus> = {};
+    for (const [key, info] of statuses) {
+      if (info) plexStatuses[key] = info.status;
+    }
+    return { ok: true, items, plexStatuses };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Search failed." };
   }

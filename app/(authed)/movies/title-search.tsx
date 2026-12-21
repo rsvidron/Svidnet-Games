@@ -5,10 +5,15 @@ import Link from "next/link";
 import { Search, X, Film, Tv, User } from "lucide-react";
 import { searchAll } from "./actions";
 import type { TmdbMultiResult } from "@/lib/tmdb";
+import type { MediaStatus } from "@/lib/overseerr";
+import PlexBadge from "@/components/plex-badge";
 
 export default function TitleSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TmdbMultiResult[]>([]);
+  const [plexStatuses, setPlexStatuses] = useState<Record<string, MediaStatus>>(
+    {}
+  );
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -31,10 +36,12 @@ export default function TitleSearch() {
         if (!r.ok) {
           setError(r.error);
           setResults([]);
+          setPlexStatuses({});
           return;
         }
         setError(null);
         setResults(r.items);
+        setPlexStatuses(r.plexStatuses);
       });
     }, 300);
     return () => clearTimeout(t);
@@ -114,7 +121,12 @@ export default function TitleSearch() {
                     {r.media_type === "person" ? (
                       <PersonRow result={r} />
                     ) : (
-                      <TitleRow result={r} />
+                      <TitleRow
+                        result={r}
+                        plexStatus={
+                          plexStatuses[`${r.media_type}:${r.tmdb_id}`]
+                        }
+                      />
                     )}
                   </Link>
                 </li>
@@ -129,28 +141,43 @@ export default function TitleSearch() {
 
 function TitleRow({
   result,
+  plexStatus,
 }: {
   result: Extract<TmdbMultiResult, { media_type: "movie" | "tv" }>;
+  plexStatus?: MediaStatus;
 }) {
   const Icon = result.media_type === "tv" ? Tv : Film;
   return (
     <>
-      {result.poster_path ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={`https://image.tmdb.org/t/p/w92${result.poster_path}`}
-          alt=""
-          className="w-10 rounded ring-1 ring-white/10 object-cover shrink-0"
-        />
-      ) : (
-        <div className="w-10 aspect-[2/3] rounded bg-bg ring-1 ring-white/10 shrink-0" />
-      )}
+      <div className="relative shrink-0">
+        {result.poster_path ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`https://image.tmdb.org/t/p/w92${result.poster_path}`}
+            alt=""
+            className="w-10 rounded ring-1 ring-border object-cover"
+          />
+        ) : (
+          <div className="w-10 aspect-[2/3] rounded bg-bg ring-1 ring-border" />
+        )}
+        <PlexBadge status={plexStatus} />
+      </div>
       <div className="min-w-0 flex-1">
         <div className="font-semibold truncate text-sm">{result.title}</div>
         <div className="text-[10px] uppercase tracking-wider text-fg-muted flex items-center gap-1 mt-0.5">
           <Icon className="w-3 h-3" />
           {result.media_type === "tv" ? "TV" : "Movie"}
           {result.release_year ? ` · ${result.release_year}` : ""}
+          {plexStatus === "AVAILABLE" && (
+            <span className="text-success normal-case tracking-normal ml-1">
+              · On Plex
+            </span>
+          )}
+          {plexStatus === "PARTIALLY_AVAILABLE" && (
+            <span className="text-warning normal-case tracking-normal ml-1">
+              · Partially on Plex
+            </span>
+          )}
         </div>
       </div>
     </>

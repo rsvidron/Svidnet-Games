@@ -9,6 +9,7 @@ import {
   getSonarrSeriesByTmdb,
   type ReleaseRow,
 } from "@/lib/arr";
+import { createRequest } from "@/lib/overseerr";
 
 async function requireManualSearch() {
   const user = await getUser();
@@ -56,14 +57,31 @@ export async function searchForReleases(
   if (!parsed.success) return { ok: false, error: "Bad request." };
 
   if (parsed.data.media_type === "movie") {
-    const movie = await getRadarrMovieByTmdb(parsed.data.tmdb_id);
+    let movie = await getRadarrMovieByTmdb(parsed.data.tmdb_id);
     if (!movie) {
-      return {
-        ok: false,
-        error:
-          "Not in Radarr yet. Request it first (that adds it), then try again.",
-        needsAdd: true,
-      };
+      // Not in Radarr yet — add it via Overseerr (which hands off to
+      // Radarr with the configured defaults), then poll until Radarr
+      // reports it.
+      const add = await createRequest({
+        tmdbId: parsed.data.tmdb_id,
+        mediaType: "movie",
+      });
+      if (!add.ok) {
+        return {
+          ok: false,
+          error: `Couldn't add to Radarr: ${add.error}`,
+          needsAdd: true,
+        };
+      }
+      movie = await pollRadarrForTmdb(parsed.data.tmdb_id);
+      if (!movie) {
+        return {
+          ok: false,
+          error:
+            "Added to Overseerr but Radarr hasn't picked it up yet. Try Pick release again in a few seconds.",
+          needsAdd: true,
+        };
+      }
     }
     const releases = await searchReleases({
       service: "radarr",
@@ -78,14 +96,28 @@ export async function searchForReleases(
   }
 
   // TV
-  const series = await getSonarrSeriesByTmdb(parsed.data.tmdb_id);
+  let series = await getSonarrSeriesByTmdb(parsed.data.tmdb_id);
   if (!series) {
-    return {
-      ok: false,
-      error:
-        "Not in Sonarr yet. Request it first (that adds it), then try again.",
-      needsAdd: true,
-    };
+    const add = await createRequest({
+      tmdbId: parsed.data.tmdb_id,
+      mediaType: "tv",
+    });
+    if (!add.ok) {
+      return {
+        ok: false,
+        error: `Couldn't add to Sonarr: ${add.error}`,
+        needsAdd: true,
+      };
+    }
+    series = await pollSonarrForTmdb(parsed.data.tmdb_id);
+    if (!series) {
+      return {
+        ok: false,
+        error:
+          "Added to Overseerr but Sonarr hasn't picked it up yet. Try Pick release again in a few seconds.",
+        needsAdd: true,
+      };
+    }
   }
   const seasons = series.seasons
     .map((s) => s.seasonNumber)
@@ -133,6 +165,30 @@ export async function grabReleaseAction(
     guid: parsed.data.guid,
     indexerId: parsed.data.indexer_id,
   });
+}
+
+// Overseerr submits the request to Radarr/Sonarr asynchronously, so there's
+// a short window where Overseerr knows about the item but Radarr/Sonarr
+// don't yet. Poll for up to ~12s at 1.5s intervals.
+const POLL_INTERVAL_MS = 1500;
+const POLL_MAX_ATTEMPTS = 8;
+
+async function pollRadarrForTmdb(tmdbId: number) {
+  for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+    const m = await getRadarrMovieByTmdb(tmdbId);
+    if (m) return m;
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+  }
+  return null;
+}
+
+async function pollSonarrForTmdb(tmdbId: number) {
+  for (let i = 0; i < POLL_MAX_ATTEMPTS; i++) {
+    const s = await getSonarrSeriesByTmdb(tmdbId);
+    if (s) return s;
+    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+  }
+  return null;
 }
 
 function sortReleases(rows: ReleaseRow[]): ReleaseRow[] {

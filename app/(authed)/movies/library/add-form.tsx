@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Plus } from "lucide-react";
 import type { TmdbResult } from "@/lib/tmdb";
+import type { MediaStatus } from "@/lib/overseerr";
+import PlexBadge from "@/components/plex-badge";
 import { searchTmdb, addReview } from "./actions";
 
 export default function AddForm({
@@ -15,6 +17,9 @@ export default function AddForm({
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<TmdbResult[]>([]);
+  const [plexStatuses, setPlexStatuses] = useState<Record<string, MediaStatus>>(
+    {}
+  );
   const [error, setError] = useState<string | null>(null);
   const [addedKeys, setAddedKeys] = useState<Set<string>>(
     () => new Set(existingKeys)
@@ -29,9 +34,11 @@ export default function AddForm({
       if (!r.ok) {
         setError(r.error);
         setResults([]);
+        setPlexStatuses({});
         return;
       }
       setResults(r.items);
+      setPlexStatuses(r.plexStatuses);
     });
   }
 
@@ -85,16 +92,19 @@ export default function AddForm({
                 key={key}
                 className="flex gap-3 rounded-xl bg-bg p-2 ring-1 ring-border"
               >
-                {r.poster_path ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`https://image.tmdb.org/t/p/w92${r.poster_path}`}
-                    alt=""
-                    className="w-10 rounded ring-1 ring-border object-cover shrink-0"
-                  />
-                ) : (
-                  <div className="w-10 aspect-[2/3] rounded bg-poster-fallback ring-1 ring-border shrink-0" />
-                )}
+                <div className="relative shrink-0">
+                  {r.poster_path ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`https://image.tmdb.org/t/p/w92${r.poster_path}`}
+                      alt=""
+                      className="w-10 rounded ring-1 ring-border object-cover"
+                    />
+                  ) : (
+                    <div className="w-10 aspect-[2/3] rounded bg-poster-fallback ring-1 ring-border" />
+                  )}
+                  <PlexBadge status={plexStatuses[key]} />
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-semibold truncate">
                     {r.title}
@@ -102,6 +112,12 @@ export default function AddForm({
                   <div className="text-xs text-fg-muted">
                     {r.release_year ?? "—"} ·{" "}
                     {r.media_type === "tv" ? "TV" : "Movie"}
+                    {plexStatuses[key] === "AVAILABLE" && (
+                      <span className="text-success ml-1">· On Plex</span>
+                    )}
+                    {plexStatuses[key] === "PARTIALLY_AVAILABLE" && (
+                      <span className="text-warning ml-1">· Partially on Plex</span>
+                    )}
                   </div>
                 </div>
                 <button
