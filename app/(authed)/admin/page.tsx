@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
 export const dynamic = "force-dynamic";
 
@@ -39,11 +40,14 @@ export default async function AdminHomePage() {
                 <div>
                   <div className="font-medium">{event.title}</div>
                   <div className="text-xs text-fg-muted">
-                    {event.event_date
-                      ? new Date(event.event_date).toLocaleString(undefined, {
-                          dateStyle: "medium",
-                        })
-                      : "No date set"}
+                    {event.event_date ? (
+                      <FormattedDateTime
+                        iso={event.event_date}
+                        dateStyle="medium"
+                      />
+                    ) : (
+                      "No date set"
+                    )}
                     {event.is_graded ? " · Graded" : ""}
                   </div>
                 </div>

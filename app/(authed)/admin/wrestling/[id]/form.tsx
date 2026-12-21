@@ -51,14 +51,22 @@ export default function EditEventForm({
 
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  function markDirty() {
+    setDirty(true);
+    setSavedAt(null);
+  }
 
   function updateQuestion(idx: number, patch: Partial<QuestionDraft>) {
+    markDirty();
     setQuestions((qs) =>
       qs.map((q, i) => (i === idx ? { ...q, ...patch } : q))
     );
   }
 
   function updateOption(qIdx: number, oIdx: number, value: string) {
+    markDirty();
     setQuestions((qs) =>
       qs.map((q, i) => {
         if (i !== qIdx) return q;
@@ -78,6 +86,7 @@ export default function EditEventForm({
   }
 
   function addOption(qIdx: number) {
+    markDirty();
     setQuestions((qs) =>
       qs.map((q, i) =>
         i === qIdx ? { ...q, options: [...q.options, ""] } : q
@@ -86,6 +95,7 @@ export default function EditEventForm({
   }
 
   function removeOption(qIdx: number, oIdx: number) {
+    markDirty();
     setQuestions((qs) =>
       qs.map((q, i) => {
         if (i !== qIdx) return q;
@@ -103,6 +113,7 @@ export default function EditEventForm({
   }
 
   function changeQuestionType(idx: number, type: QuestionType) {
+    markDirty();
     setQuestions((qs) =>
       qs.map((q, i) => {
         if (i !== idx) return q;
@@ -143,6 +154,7 @@ export default function EditEventForm({
         return;
       }
       setSavedAt(new Date());
+      setDirty(false);
       router.refresh();
     });
   }
@@ -174,7 +186,10 @@ export default function EditEventForm({
           <input
             type="text"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              markDirty();
+            }}
             required
             className={inputCls}
           />
@@ -182,7 +197,10 @@ export default function EditEventForm({
         <Field label="Description">
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              markDirty();
+            }}
             rows={3}
             className={inputCls}
           />
@@ -191,7 +209,10 @@ export default function EditEventForm({
           <input
             type="url"
             value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
+            onChange={(e) => {
+              setImageUrl(e.target.value);
+              markDirty();
+            }}
             placeholder="https://…"
             className={inputCls}
           />
@@ -201,7 +222,10 @@ export default function EditEventForm({
             <input
               type="datetime-local"
               value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
+              onChange={(e) => {
+                setEventDate(e.target.value);
+                markDirty();
+              }}
               className={inputCls}
             />
           </Field>
@@ -212,7 +236,10 @@ export default function EditEventForm({
             <input
               type="datetime-local"
               value={lockAt}
-              onChange={(e) => setLockAt(e.target.value)}
+              onChange={(e) => {
+                setLockAt(e.target.value);
+                markDirty();
+              }}
               className={inputCls}
             />
           </Field>
@@ -236,8 +263,10 @@ export default function EditEventForm({
               onRemoveOption={(oIdx) => removeOption(idx, oIdx)}
               onRemove={
                 questions.length > 1
-                  ? () =>
-                      setQuestions((qs) => qs.filter((_, i) => i !== idx))
+                  ? () => {
+                      markDirty();
+                      setQuestions((qs) => qs.filter((_, i) => i !== idx));
+                    }
                   : undefined
               }
             />
@@ -245,9 +274,10 @@ export default function EditEventForm({
         </div>
         <button
           type="button"
-          onClick={() =>
-            setQuestions((qs) => [...qs, blankQuestion()])
-          }
+          onClick={() => {
+            markDirty();
+            setQuestions((qs) => [...qs, blankQuestion()]);
+          }}
           className="mt-4 inline-flex items-center gap-1 rounded-lg bg-bg-raised px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:ring-wrestling"
         >
           <Plus className="w-4 h-4" /> Add question
@@ -258,10 +288,12 @@ export default function EditEventForm({
         <div className="text-sm">
           {error ? (
             <span className="text-wrestling">{error}</span>
+          ) : dirty ? (
+            <span className="text-fg-muted">Unsaved changes.</span>
           ) : savedAt ? (
             <span className="text-gold">Saved.</span>
           ) : (
-            <span className="text-fg-muted">Unsaved changes.</span>
+            <span className="text-fg-muted/60">Up to date.</span>
           )}
         </div>
         <div className="flex items-center gap-2">

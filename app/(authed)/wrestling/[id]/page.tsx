@@ -7,6 +7,7 @@ import PredictionForm, { type FormQuestion } from "./prediction-form";
 import ReactionBar from "./reactions";
 import Comments, { type Comment } from "./comments";
 import { REACTION_EMOJIS } from "./constants";
+import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
 export const dynamic = "force-dynamic";
 
@@ -321,10 +322,11 @@ function PosterHero({
             {eventDate && (
               <span className="inline-flex items-center gap-1 text-white/80">
                 <CalendarDays className="w-4 h-4" />
-                {new Date(eventDate).toLocaleString(undefined, {
-                  dateStyle: "full",
-                  timeStyle: "short",
-                })}
+                <FormattedDateTime
+                  iso={eventDate}
+                  dateStyle="full"
+                  timeStyle="short"
+                />
               </span>
             )}
             {isGraded ? (
@@ -340,12 +342,13 @@ function PosterHero({
             ) : lockAt ? (
               <span className="inline-flex items-center gap-1 rounded-sm bg-gold/90 text-black px-2 py-0.5 text-xs font-bold uppercase tracking-wider">
                 Locks{" "}
-                {new Date(lockAt).toLocaleString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                <FormattedDateTime
+                  iso={lockAt}
+                  month="short"
+                  day="numeric"
+                  hour="numeric"
+                  minute="2-digit"
+                />
               </span>
             ) : null}
             {isGraded && myScore !== null && maxScore !== null && (

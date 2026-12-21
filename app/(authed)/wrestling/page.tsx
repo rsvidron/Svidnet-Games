@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { CalendarDays, Lock, Trophy } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
 export const dynamic = "force-dynamic";
 
@@ -148,9 +149,7 @@ function EventCard({
           {event.event_date && (
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="w-4 h-4" />
-              {new Date(event.event_date).toLocaleString(undefined, {
-                dateStyle: "medium",
-              })}
+              <FormattedDateTime iso={event.event_date} dateStyle="medium" />
             </span>
           )}
           {locked && (
