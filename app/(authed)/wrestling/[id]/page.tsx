@@ -232,25 +232,13 @@ export default async function EventDetailPage({
         initialMine={myReactions}
       />
 
-      {event.is_graded ? (
-        <>
-          {mySubmission && (
-            <UserResult
-              questions={rawQuestions}
-              myAnswers={myAnswers}
-              score={mySubmission.score}
-              maxScore={mySubmission.max_score}
-            />
-          )}
-          <Leaderboard
-            leaderboard={leaderboard}
-            currentUserId={user?.id ?? null}
-          />
-        </>
-      ) : (
+      {/* Picks: only show the pick form when the event is open AND not
+          graded. Once grades are in, the form disappears in favour of the
+          final card below. */}
+      {!event.is_graded && !locked && (
         <section>
           <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
-            {locked ? "Final Card" : "Make Your Picks"}
+            Make Your Picks
           </h2>
           {formQuestions.length === 0 ? (
             <p className="text-fg-muted">
@@ -261,11 +249,41 @@ export default async function EventDetailPage({
               eventId={event.id}
               questions={formQuestions}
               defaultAnswers={defaultAnswers}
-              locked={locked}
+              locked={false}
               alreadySubmitted={alreadySubmitted}
             />
           )}
         </section>
+      )}
+
+      {/* Final card: always visible once the event is locked or graded,
+          so anyone can read the matches. Highlights the winner when the
+          event is graded. */}
+      {(event.is_graded || locked) && rawQuestions.length > 0 && (
+        <FinalCard
+          questions={rawQuestions}
+          isGraded={event.is_graded}
+          myAnswers={myAnswers}
+          alreadySubmitted={alreadySubmitted}
+        />
+      )}
+
+      {/* Your personal result: still useful to see your own picks vs the
+          winners side-by-side when you did submit. */}
+      {event.is_graded && mySubmission && (
+        <UserResult
+          questions={rawQuestions}
+          myAnswers={myAnswers}
+          score={mySubmission.score}
+          maxScore={mySubmission.max_score}
+        />
+      )}
+
+      {event.is_graded && (
+        <Leaderboard
+          leaderboard={leaderboard}
+          currentUserId={user?.id ?? null}
+        />
       )}
 
       <Comments
@@ -364,6 +382,94 @@ function PosterHero({
           )}
         </div>
       </div>
+    </section>
+  );
+}
+
+function FinalCard({
+  questions,
+  isGraded,
+  myAnswers,
+  alreadySubmitted,
+}: {
+  questions: RawQuestion[];
+  isGraded: boolean;
+  myAnswers: {
+    question_id: string;
+    answer_value: AnswerValue;
+  }[];
+  alreadySubmitted: boolean;
+}) {
+  const myPickByQ = new Map(myAnswers.map((a) => [a.question_id, a.answer_value]));
+  return (
+    <section>
+      <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-wrestling before:mr-3 before:align-middle">
+        {isGraded ? "Final Card · Results" : "Final Card"}
+      </h2>
+      <ol className="space-y-3">
+        {questions.map((q, i) => {
+          const options = normalizeStringArray(q.options) ?? [];
+          const correct = normalizeAnswerValue(q.correct_answer);
+          const myPick = myPickByQ.get(q.id) ?? null;
+          return (
+            <li
+              key={q.id}
+              className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5"
+            >
+              <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+                Match {i + 1} · {q.points ?? 1} pt
+                {(q.points ?? 1) === 1 ? "" : "s"}
+              </div>
+              <div className="mt-1 font-semibold">{q.question_text}</div>
+
+              {options.length > 0 ? (
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2 text-sm">
+                  {options.map((opt) => {
+                    const isWinner =
+                      isGraded &&
+                      (Array.isArray(correct)
+                        ? correct.includes(opt)
+                        : correct === opt);
+                    const isMine =
+                      alreadySubmitted &&
+                      (Array.isArray(myPick)
+                        ? myPick.includes(opt)
+                        : myPick === opt);
+                    return (
+                      <li
+                        key={opt}
+                        className={`rounded-lg px-3 py-2 ring-1 flex items-center gap-2 ${
+                          isWinner
+                            ? "bg-gold/15 ring-gold text-fg"
+                            : "bg-bg ring-white/5 text-fg-muted"
+                        }`}
+                      >
+                        {isWinner && <Trophy className="w-3.5 h-3.5 text-gold shrink-0" />}
+                        <span className="flex-1">{opt}</span>
+                        {isMine && (
+                          <span className="text-[10px] uppercase tracking-wider text-wrestling">
+                            Your pick
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                isGraded &&
+                correct !== null && (
+                  <div className="mt-3 rounded-lg bg-gold/15 px-3 py-2 ring-1 ring-gold text-sm">
+                    <div className="text-[10px] uppercase tracking-wider text-gold">
+                      Winner
+                    </div>
+                    <div className="mt-0.5">{renderAnswer(correct)}</div>
+                  </div>
+                )
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
