@@ -31,8 +31,6 @@ export default function HomePage() {
 
         <footer className="text-center text-fg-muted text-sm mt-10">
           <Link href="/sign-in">Sign in</Link>
-          <span className="mx-2">·</span>
-          <Link href="/sign-up">Request access</Link>
         </footer>
       </div>
     </main>
