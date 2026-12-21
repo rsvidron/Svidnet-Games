@@ -92,10 +92,10 @@ export default async function AdminEventPage({
       </div>
 
       <header>
-        <div className="inline-block mb-2 px-2 py-0.5 text-[10px] tracking-widest uppercase text-gold ring-1 ring-gold/40 rounded-sm">
+        <div className="chip bg-accent/15 text-accent-soft ring-accent/30 mb-3">
           Editing
         </div>
-        <h1 className="text-display text-4xl sm:text-5xl leading-none">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
           {event.title}
         </h1>
         {event.is_graded && (

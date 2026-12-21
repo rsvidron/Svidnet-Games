@@ -97,8 +97,8 @@ export default function NewEventForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <fieldset className="space-y-4 rounded-xl bg-bg-raised p-6 ring-1 ring-white/5">
-        <legend className="text-sm font-semibold uppercase tracking-wider text-fg-muted px-2">
+      <fieldset className="card space-y-4 p-6">
+        <legend className="text-xs font-medium uppercase tracking-wider text-fg-muted px-2">
           Event details
         </legend>
         <Field label="Title" required>
@@ -153,7 +153,7 @@ export default function NewEventForm() {
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="text-sm font-semibold uppercase tracking-wider text-fg-muted px-2 mb-2">
+        <legend className="text-xs font-medium uppercase tracking-wider text-fg-muted px-2 mb-2">
           Questions
         </legend>
         <div className="space-y-4">
@@ -180,14 +180,14 @@ export default function NewEventForm() {
           onClick={() =>
             setQuestions((qs) => [...qs, newQuestion()])
           }
-          className="inline-flex items-center gap-1 rounded-lg bg-bg-raised px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:ring-brand"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-bg-raised px-3 py-2 text-sm font-medium ring-1 ring-border hover:ring-wrestling/60 hover:bg-bg-hover transition-colors"
         >
           <Plus className="w-4 h-4" /> Add question
         </button>
       </fieldset>
 
       {error && (
-        <p className="text-wrestling text-sm" role="alert">
+        <p className="text-danger text-sm" role="alert">
           {error}
         </p>
       )}
@@ -196,7 +196,7 @@ export default function NewEventForm() {
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-wrestling px-5 py-2 font-semibold text-white hover:opacity-90 disabled:opacity-50 transition-opacity"
+          className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-5 py-2.5 text-sm font-medium text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
         >
           {isPending ? "Creating…" : "Create event"}
         </button>
@@ -206,7 +206,7 @@ export default function NewEventForm() {
 }
 
 const inputCls =
-  "w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-brand placeholder:text-fg-muted/50";
+  "w-full rounded-lg bg-bg px-3 py-2 placeholder:text-fg-subtle";
 
 function Field({
   label,
@@ -220,13 +220,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm text-fg-muted">
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-fg-muted">
         {label}
-        {required && <span className="text-wrestling"> *</span>}
+        {required && <span className="text-danger"> *</span>}
       </span>
       {children}
-      {hint && <span className="block text-xs text-fg-muted/70">{hint}</span>}
+      {hint && <span className="block text-xs text-fg-subtle">{hint}</span>}
     </label>
   );
 }
@@ -251,16 +251,16 @@ function QuestionRow({
   const needsOptions = question.question_type !== "short_answer";
 
   return (
-    <div className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5 space-y-3">
+    <div className="card p-5 space-y-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-sm font-semibold text-fg-muted">
+        <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
           Question {index + 1}
         </div>
         {onRemove && (
           <button
             type="button"
             onClick={onRemove}
-            className="text-fg-muted hover:text-wrestling"
+            className="text-fg-muted hover:text-danger transition-colors"
             aria-label="Remove question"
           >
             <Trash2 className="w-4 h-4" />
@@ -322,7 +322,7 @@ function QuestionRow({
                 <button
                   type="button"
                   onClick={() => onRemoveOption(oIdx)}
-                  className="text-fg-muted hover:text-wrestling"
+                  className="text-fg-muted hover:text-danger transition-colors"
                   aria-label="Remove option"
                 >
                   <Trash2 className="w-4 h-4" />

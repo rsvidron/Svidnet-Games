@@ -178,8 +178,8 @@ export default function EditEventForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <fieldset className="space-y-4 rounded-xl bg-bg-raised p-6 ring-1 ring-white/5">
-        <legend className="text-display text-xs tracking-poster text-fg-muted px-2">
+      <fieldset className="card space-y-4 p-6">
+        <legend className="text-xs font-medium uppercase tracking-wider text-fg-muted px-2">
           Event details
         </legend>
         <Field label="Title" required>
@@ -247,7 +247,7 @@ export default function EditEventForm({
       </fieldset>
 
       <fieldset>
-        <legend className="text-display text-xs tracking-poster text-fg-muted px-2 mb-3">
+        <legend className="text-xs font-medium uppercase tracking-wider text-fg-muted px-2 mb-3">
           Questions
         </legend>
         <div className="space-y-4">
@@ -278,22 +278,22 @@ export default function EditEventForm({
             markDirty();
             setQuestions((qs) => [...qs, blankQuestion()]);
           }}
-          className="mt-4 inline-flex items-center gap-1 rounded-lg bg-bg-raised px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:ring-wrestling"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-bg-raised px-3 py-2 text-sm font-medium ring-1 ring-border hover:ring-wrestling/60 hover:bg-bg-hover transition-colors"
         >
           <Plus className="w-4 h-4" /> Add question
         </button>
       </fieldset>
 
-      <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-xl bg-bg-raised p-4 ring-1 ring-white/10 backdrop-blur">
+      <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-bg-raised/95 p-4 ring-1 ring-border backdrop-blur shadow-pop">
         <div className="text-sm">
           {error ? (
-            <span className="text-wrestling">{error}</span>
+            <span className="text-danger">{error}</span>
           ) : dirty ? (
             <span className="text-fg-muted">Unsaved changes.</span>
           ) : savedAt ? (
-            <span className="text-gold">Saved.</span>
+            <span className="text-success font-medium">Saved.</span>
           ) : (
-            <span className="text-fg-muted/60">Up to date.</span>
+            <span className="text-fg-subtle">Up to date.</span>
           )}
         </div>
         <div className="flex items-center gap-2">
@@ -301,7 +301,7 @@ export default function EditEventForm({
             type="button"
             onClick={handleDelete}
             disabled={isPending}
-            className="inline-flex items-center gap-1 rounded-sm px-3 py-2 text-sm text-wrestling hover:bg-wrestling/10 disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger/10 disabled:opacity-50 transition-colors"
           >
             <AlertTriangle className="w-4 h-4" />
             Delete
@@ -309,7 +309,7 @@ export default function EditEventForm({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 rounded-sm bg-wrestling px-5 py-2.5 text-display tracking-poster text-sm text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-5 py-2.5 text-sm font-medium text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
           >
             <Save className="w-4 h-4" />
             {isPending ? "Saving…" : "Save changes"}
@@ -341,7 +341,7 @@ function toLocalInput(iso: string | null): string {
 }
 
 const inputCls =
-  "w-full rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-wrestling placeholder:text-fg-muted/50";
+  "w-full rounded-lg bg-bg px-3 py-2 placeholder:text-fg-subtle";
 
 function Field({
   label,
@@ -355,13 +355,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm text-fg-muted">
+    <label className="block space-y-1.5">
+      <span className="text-xs font-medium text-fg-muted">
         {label}
-        {required && <span className="text-wrestling"> *</span>}
+        {required && <span className="text-danger"> *</span>}
       </span>
       {children}
-      {hint && <span className="block text-xs text-fg-muted/70">{hint}</span>}
+      {hint && <span className="block text-xs text-fg-subtle">{hint}</span>}
     </label>
   );
 }
@@ -388,16 +388,16 @@ function QuestionRow({
   const needsOptions = question.question_type !== "short_answer";
 
   return (
-    <div className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5 space-y-3">
+    <div className="card p-5 space-y-3">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[10px] uppercase tracking-widest text-fg-muted">
+        <div className="text-[10px] uppercase tracking-wider text-fg-muted font-medium">
           Q{index + 1}
         </div>
         {onRemove && (
           <button
             type="button"
             onClick={onRemove}
-            className="text-fg-muted hover:text-wrestling"
+            className="text-fg-muted hover:text-danger transition-colors"
             aria-label="Remove question"
           >
             <Trash2 className="w-4 h-4" />
@@ -456,7 +456,7 @@ function QuestionRow({
                 <button
                   type="button"
                   onClick={() => onRemoveOption(oIdx)}
-                  className="text-fg-muted hover:text-wrestling"
+                  className="text-fg-muted hover:text-danger transition-colors"
                   aria-label="Remove option"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -474,7 +474,7 @@ function QuestionRow({
         </div>
       )}
 
-      <div className="pt-2 border-t border-white/5">
+      <div className="pt-3 border-t border-border">
         <Field
           label="Correct answer"
           hint="Optional while you're setting up. Needed before grading."
@@ -525,10 +525,10 @@ function CorrectAnswerInput({
           return (
             <label
               key={opt}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 ring-1 cursor-pointer transition ${
+              className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 ring-1 cursor-pointer transition-colors ${
                 checked
-                  ? "bg-gold/15 ring-gold text-fg"
-                  : "bg-bg ring-white/10 hover:ring-white/20"
+                  ? "bg-gold/15 ring-gold/60 text-fg"
+                  : "bg-bg ring-border hover:ring-border-strong text-fg-muted hover:text-fg"
               }`}
             >
               <input

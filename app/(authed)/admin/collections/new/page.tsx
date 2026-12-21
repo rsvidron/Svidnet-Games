@@ -13,8 +13,10 @@ export default function NewCollectionPage() {
         Collections
       </Link>
       <header>
-        <h1 className="text-display text-4xl leading-none">New collection</h1>
-        <p className="text-fg-muted mt-2 text-sm">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+          New collection
+        </h1>
+        <p className="text-fg-muted mt-1 text-sm">
           Seed from a TMDB franchise (quickest) or start blank and add titles
           one at a time.
         </p>

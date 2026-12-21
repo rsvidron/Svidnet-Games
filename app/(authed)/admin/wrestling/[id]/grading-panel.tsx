@@ -36,27 +36,29 @@ export default function GradingPanel({
   const buttonLabel = isGraded ? "Re-grade event" : "Grade event";
 
   return (
-    <section className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5">
+    <section className="card p-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="text-display text-xs tracking-poster text-fg-muted mb-1">
+          <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-1.5">
             Grading
           </div>
           <div className="text-sm">
-            <span className="text-fg">
+            <span className="text-fg font-semibold tabular-nums">
               {questionsWithCorrect} / {totalQuestions}
             </span>{" "}
             <span className="text-fg-muted">
               question{totalQuestions === 1 ? "" : "s"} have a correct answer
               set ·{" "}
             </span>
-            <span className="text-fg">{submissionsCount}</span>{" "}
+            <span className="text-fg font-semibold tabular-nums">
+              {submissionsCount}
+            </span>{" "}
             <span className="text-fg-muted">
               submission{submissionsCount === 1 ? "" : "s"}
             </span>
           </div>
           {isGraded && (
-            <div className="mt-1 text-xs text-gold inline-flex items-center gap-1">
+            <div className="mt-2 text-xs text-gold inline-flex items-center gap-1 font-medium">
               <Check className="w-3.5 h-3.5" />
               This event is graded.
             </div>
@@ -71,17 +73,17 @@ export default function GradingPanel({
               ? "Set a correct answer on at least one question first."
               : undefined
           }
-          className="inline-flex items-center gap-2 rounded-sm bg-gold px-4 py-2 text-display tracking-poster text-sm text-black hover:bg-gold-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-black hover:bg-gold-strong disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           <Scale className="w-4 h-4" />
           {pending ? "Scoring…" : buttonLabel}
         </button>
       </div>
       {result && !result.ok && (
-        <p className="mt-3 text-sm text-wrestling">{result.error}</p>
+        <p className="mt-3 text-sm text-danger">{result.error}</p>
       )}
       {result && result.ok && (
-        <p className="mt-3 text-sm text-gold">
+        <p className="mt-3 text-sm text-success">
           Scored {result.graded} submission{result.graded === 1 ? "" : "s"} across{" "}
           {result.scored_questions} question
           {result.scored_questions === 1 ? "" : "s"} ({result.total_points}{" "}

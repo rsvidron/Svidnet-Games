@@ -65,37 +65,37 @@ export default function NewCollectionForm() {
         <button
           type="button"
           onClick={() => setMode("seed")}
-          className={`rounded-lg px-3 py-2 ring-1 transition text-left ${
+          className={`rounded-xl px-3 py-3 ring-1 transition-colors text-left ${
             mode === "seed"
-              ? "bg-movie/15 ring-movie"
-              : "bg-bg-raised ring-white/10 hover:ring-white/20"
+              ? "bg-accent/10 ring-accent/60 text-fg"
+              : "bg-bg-raised ring-border hover:ring-border-strong hover:bg-bg-hover text-fg-muted hover:text-fg"
           }`}
         >
-          <Sparkles className="w-4 h-4 mb-0.5" />
+          <Sparkles className="w-4 h-4 mb-1" />
           <div className="text-sm font-semibold">Seed from TMDB</div>
-          <div className="text-xs text-fg-muted">
+          <div className="text-xs text-fg-muted mt-0.5">
             Marvel, Pixar, Bond, Star Wars, etc.
           </div>
         </button>
         <button
           type="button"
           onClick={() => setMode("blank")}
-          className={`rounded-lg px-3 py-2 ring-1 transition text-left ${
+          className={`rounded-xl px-3 py-3 ring-1 transition-colors text-left ${
             mode === "blank"
-              ? "bg-bg-raised ring-white/40"
-              : "bg-bg-raised ring-white/10 hover:ring-white/20"
+              ? "bg-accent/10 ring-accent/60 text-fg"
+              : "bg-bg-raised ring-border hover:ring-border-strong hover:bg-bg-hover text-fg-muted hover:text-fg"
           }`}
         >
-          <Plus className="w-4 h-4 mb-0.5" />
+          <Plus className="w-4 h-4 mb-1" />
           <div className="text-sm font-semibold">Start blank</div>
-          <div className="text-xs text-fg-muted">
+          <div className="text-xs text-fg-muted mt-0.5">
             You add titles after creating.
           </div>
         </button>
       </div>
 
       {error && (
-        <p className="text-sm text-wrestling rounded-lg bg-wrestling/5 px-3 py-2 ring-1 ring-wrestling/20">
+        <p className="text-sm text-danger rounded-lg bg-danger/10 px-3 py-2 ring-1 ring-danger/30">
           {error}
         </p>
       )}
@@ -110,13 +110,13 @@ export default function NewCollectionForm() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search TMDB franchises (e.g. Toy Story, Marvel, 007)"
-                className="w-full rounded-lg bg-bg-raised px-3 py-2 pl-9 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50"
+                className="w-full rounded-lg bg-bg-raised px-3 py-2 pl-9 placeholder:text-fg-subtle"
               />
             </div>
             <button
               type="submit"
               disabled={pending || !query.trim()}
-              className="rounded-sm bg-movie px-4 py-2 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50"
+              className="btn-primary text-sm"
             >
               {pending ? "…" : "Search"}
             </button>
@@ -125,24 +125,23 @@ export default function NewCollectionForm() {
           {results.length > 0 && (
             <ul className="space-y-2">
               {results.map((c) => (
-                <li
-                  key={c.id}
-                  className="flex gap-3 rounded-lg bg-bg-raised p-3 ring-1 ring-white/5"
-                >
+                <li key={c.id} className="card p-3 flex gap-3">
                   {c.poster_path ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={`https://image.tmdb.org/t/p/w92${c.poster_path}`}
                       alt=""
-                      className="w-12 rounded ring-1 ring-white/10 object-cover shrink-0"
+                      className="w-12 rounded ring-1 ring-border object-cover shrink-0"
                     />
                   ) : (
-                    <div className="w-12 aspect-[2/3] rounded bg-bg ring-1 ring-white/10 shrink-0" />
+                    <div className="w-12 aspect-[2/3] rounded bg-poster-fallback ring-1 ring-border shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm">{c.name}</div>
+                    <div className="font-semibold text-sm truncate">
+                      {c.name}
+                    </div>
                     {c.overview && (
-                      <p className="text-xs text-fg-muted/80 line-clamp-2 mt-0.5">
+                      <p className="text-xs text-fg-subtle line-clamp-2 mt-0.5">
                         {c.overview}
                       </p>
                     )}
@@ -151,7 +150,7 @@ export default function NewCollectionForm() {
                     type="button"
                     disabled={pending}
                     onClick={() => handleSeed(c.id)}
-                    className="shrink-0 self-center rounded-sm bg-movie px-3 py-1.5 text-xs text-display tracking-poster text-black hover:opacity-90 disabled:opacity-50"
+                    className="shrink-0 self-center inline-flex items-center rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-strong disabled:opacity-50 transition-colors"
                   >
                     Use this
                   </button>
@@ -162,9 +161,9 @@ export default function NewCollectionForm() {
         </div>
       ) : (
         <form onSubmit={handleBlank} className="space-y-4">
-          <label className="block space-y-1">
-            <span className="text-sm text-fg-muted">
-              Title <span className="text-movie">*</span>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-fg-muted">
+              Title <span className="text-danger">*</span>
             </span>
             <input
               type="text"
@@ -172,23 +171,23 @@ export default function NewCollectionForm() {
               onChange={(e) => setTitle(e.target.value)}
               required
               placeholder="e.g. Best A24 Films"
-              className="w-full rounded-lg bg-bg-raised px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50"
+              className="w-full rounded-lg bg-bg-raised px-3 py-2 placeholder:text-fg-subtle"
             />
           </label>
-          <label className="block space-y-1">
-            <span className="text-sm text-fg-muted">Description</span>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-fg-muted">Description</span>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder="Optional. One line of context."
-              className="w-full rounded-lg bg-bg-raised px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50"
+              className="w-full rounded-lg bg-bg-raised px-3 py-2 placeholder:text-fg-subtle"
             />
           </label>
           <button
             type="submit"
             disabled={pending || !title.trim()}
-            className="w-full rounded-sm bg-movie px-5 py-3 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50"
+            className="btn-primary w-full py-3"
           >
             {pending ? "Creating…" : "Create blank collection"}
           </button>

@@ -38,14 +38,16 @@ export default async function AdminCollectionsPage() {
 
       <header className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-display text-4xl leading-none">Collections</h1>
-          <p className="text-fg-muted mt-2 text-sm">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            Collections
+          </h1>
+          <p className="text-fg-muted mt-1 text-sm">
             Franchises and canonical rosters people rank against each other.
           </p>
         </div>
         <Link
           href="/admin/collections/new"
-          className="inline-flex items-center gap-1 rounded-sm bg-movie px-4 py-2.5 text-display tracking-poster text-sm text-black hover:opacity-90 transition-opacity"
+          className="btn-primary"
         >
           <Plus className="w-4 h-4" />
           New collection
@@ -53,7 +55,7 @@ export default async function AdminCollectionsPage() {
       </header>
 
       {(collections ?? []).length === 0 ? (
-        <div className="rounded-xl bg-bg-raised p-8 text-center ring-1 ring-white/5">
+        <div className="card p-8 text-center">
           <p className="text-fg-muted text-sm">
             No collections yet. Seed one from a TMDB franchise.
           </p>
@@ -64,26 +66,30 @@ export default async function AdminCollectionsPage() {
             <li key={c.id}>
               <Link
                 href={`/admin/collections/${c.id}`}
-                className="block rounded-xl bg-bg-raised p-4 ring-1 ring-white/5 hover:ring-movie/50 transition flex gap-3"
+                className="card p-4 flex gap-3 hover:ring-accent/40 hover:bg-bg-hover transition-colors"
               >
                 {c.cover_poster ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={`https://image.tmdb.org/t/p/w154${c.cover_poster}`}
                     alt=""
-                    className="w-16 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+                    className="w-16 rounded-lg ring-1 ring-border object-cover shrink-0 shadow-card"
                   />
                 ) : (
-                  <div className="w-16 aspect-[2/3] rounded-md bg-bg ring-1 ring-white/10 shrink-0" />
+                  <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border shrink-0" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold">{c.title}</div>
-                  <div className="text-xs text-fg-muted mt-0.5">
-                    {counts.get(c.id) ?? 0} titles
-                    {!c.is_active && " · Inactive"}
+                  <div className="font-semibold truncate">{c.title}</div>
+                  <div className="text-xs text-fg-muted mt-0.5 flex items-center gap-2">
+                    <span>{counts.get(c.id) ?? 0} titles</span>
+                    {!c.is_active && (
+                      <span className="chip text-[9px] py-0.5 px-2">
+                        Inactive
+                      </span>
+                    )}
                   </div>
                   {c.description && (
-                    <p className="text-xs text-fg-muted/80 line-clamp-2 mt-1">
+                    <p className="text-xs text-fg-subtle line-clamp-2 mt-1.5">
                       {c.description}
                     </p>
                   )}

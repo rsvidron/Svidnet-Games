@@ -15,8 +15,10 @@ export default function NewEventPage() {
         </Link>
       </div>
       <header>
-        <h1 className="text-3xl font-bold">New wrestling event</h1>
-        <p className="text-fg-muted mt-1">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          New wrestling event
+        </h1>
+        <p className="text-fg-muted mt-1 text-sm">
           Add the event, then the questions people will vote on.
         </p>
       </header>

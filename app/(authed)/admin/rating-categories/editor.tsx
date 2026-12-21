@@ -96,7 +96,7 @@ function CategoryRow({
   }
 
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-bg-raised p-3 ring-1 ring-white/5">
+    <div className="card flex items-center gap-2 p-3">
       <div className="flex flex-col">
         <button
           type="button"
@@ -123,7 +123,7 @@ function CategoryRow({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="flex-1 rounded bg-bg px-2 py-1 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie text-sm"
+            className="flex-1 rounded-lg bg-bg px-2.5 py-1.5 text-sm"
             autoFocus
           />
           <label className="flex items-center gap-1.5 text-xs text-fg-muted">
@@ -131,14 +131,14 @@ function CategoryRow({
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-movie"
+              className="accent-accent"
             />
             Active
           </label>
           <button
             type="button"
             onClick={cancel}
-            className="text-fg-muted hover:text-fg p-1"
+            className="text-fg-muted hover:text-fg p-1 transition-colors"
             aria-label="Cancel"
           >
             <X className="w-4 h-4" />
@@ -147,7 +147,7 @@ function CategoryRow({
             type="button"
             onClick={save}
             disabled={pending || !name.trim()}
-            className="text-movie hover:bg-movie/10 p-1 rounded disabled:opacity-50"
+            className="text-accent hover:bg-accent/10 p-1 rounded transition-colors disabled:opacity-50"
             aria-label="Save"
           >
             <Check className="w-4 h-4" />
@@ -159,7 +159,7 @@ function CategoryRow({
             <div className="font-semibold truncate flex items-center gap-2">
               {category.name}
               {!category.is_active && (
-                <span className="text-[10px] uppercase tracking-wider text-fg-muted/70">
+                <span className="text-[9px] uppercase tracking-wider text-fg-subtle font-medium">
                   inactive
                 </span>
               )}
@@ -169,7 +169,7 @@ function CategoryRow({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="text-xs text-fg-muted hover:text-fg px-2 py-1 rounded"
+            className="text-xs text-fg-muted hover:text-fg px-2 py-1 rounded transition-colors"
           >
             Edit
           </button>
@@ -177,7 +177,7 @@ function CategoryRow({
             type="button"
             onClick={remove}
             disabled={pending}
-            className="text-wrestling hover:bg-wrestling/10 p-1 rounded"
+            className="text-danger hover:bg-danger/10 p-1 rounded transition-colors"
             aria-label="Delete"
           >
             <Trash2 className="w-4 h-4" />
@@ -186,7 +186,7 @@ function CategoryRow({
       )}
 
       {error && (
-        <div className="basis-full text-xs text-wrestling">{error}</div>
+        <div className="basis-full text-xs text-danger">{error}</div>
       )}
     </div>
   );
@@ -220,16 +220,16 @@ export function NewCategoryForm() {
         onChange={(e) => setName(e.target.value)}
         placeholder="New category (e.g. Pacing)"
         maxLength={60}
-        className="flex-1 rounded-lg bg-bg px-3 py-2 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-movie placeholder:text-fg-muted/50"
+        className="flex-1 rounded-lg bg-bg px-3 py-2 placeholder:text-fg-subtle"
       />
       <button
         type="submit"
         disabled={pending || !name.trim()}
-        className="rounded-sm bg-movie px-4 py-2 text-display tracking-poster text-sm text-black hover:opacity-90 disabled:opacity-50"
+        className="btn-primary text-sm"
       >
         Add
       </button>
-      {error && <span className="text-xs text-wrestling">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </form>
   );
 }

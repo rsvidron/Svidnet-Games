@@ -25,26 +25,26 @@ export default async function RatingCategoriesPage() {
       </Link>
 
       <header>
-        <h1 className="text-display text-3xl sm:text-4xl leading-none">
-          <Sliders className="w-7 h-7 inline -mt-1 mr-2 text-movie" />
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight flex items-center gap-3">
+          <Sliders className="w-7 h-7 text-accent" />
           Rating categories
         </h1>
-        <p className="text-fg-muted mt-2 text-sm">
+        <p className="text-fg-muted mt-1 text-sm">
           Dimensions users can score a movie on (1–5 stars each). Reorder with
           the arrows. Deactivated categories stay in existing reviews but
           don&apos;t appear in the editor for new ones.
         </p>
       </header>
 
-      <section className="rounded-xl bg-bg-raised p-5 ring-1 ring-white/5">
-        <div className="text-display text-xs tracking-poster text-fg-muted mb-3">
+      <section className="card p-5">
+        <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-3">
           Add a category
         </div>
         <NewCategoryForm />
       </section>
 
       {categories.length === 0 ? (
-        <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+        <div className="card p-8 text-center text-sm text-fg-muted">
           No categories yet.
         </div>
       ) : (

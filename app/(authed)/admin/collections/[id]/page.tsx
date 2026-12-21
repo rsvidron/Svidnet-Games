@@ -73,14 +73,14 @@ export default async function AdminCollectionDetailPage({
           <img
             src={`https://image.tmdb.org/t/p/w154${col.cover_poster}`}
             alt=""
-            className="w-20 rounded-md ring-1 ring-white/10 object-cover"
+            className="w-20 rounded-lg ring-1 ring-border object-cover shadow-card"
           />
         )}
         <div>
-          <div className="inline-block mb-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+          <div className="chip bg-accent/15 text-accent-soft ring-accent/30 mb-2">
             Editing
           </div>
-          <h1 className="text-display text-3xl sm:text-4xl leading-none">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
             {col.title}
           </h1>
           {col.tmdb_collection_id && (
