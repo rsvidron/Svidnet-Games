@@ -1,0 +1,167 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronDown, Check, Plus, ListPlus } from "lucide-react";
+import {
+  addItemToList,
+  removeItemFromList,
+} from "@/app/(authed)/movies/collections/actions";
+
+type MyList = {
+  id: string;
+  title: string;
+  is_default_watchlist: boolean;
+  is_public: boolean;
+  item_id_for_this_title: string | null;
+};
+
+type TitleMeta = {
+  tmdb_id: string;
+  media_type: "movie" | "tv";
+  title: string;
+  poster_path: string | null;
+  release_year: string | null;
+  overview: string | null;
+};
+
+export default function AddToListPicker({
+  initialLists,
+  titleMeta,
+}: {
+  initialLists: MyList[];
+  titleMeta: TitleMeta;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [lists, setLists] = useState<MyList[]>(initialLists);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  const inCount = lists.filter((l) => l.item_id_for_this_title).length;
+
+  function toggle(list: MyList) {
+    setError(null);
+    setBusyId(list.id);
+    startTransition(async () => {
+      try {
+        if (list.item_id_for_this_title) {
+          const r = await removeItemFromList(list.item_id_for_this_title);
+          if (!r.ok) {
+            setError(r.error);
+            return;
+          }
+          setLists((prev) =>
+            prev.map((l) =>
+              l.id === list.id ? { ...l, item_id_for_this_title: null } : l
+            )
+          );
+        } else {
+          const r = await addItemToList({
+            collection_id: list.id,
+            ...titleMeta,
+          });
+          if (!r.ok) {
+            setError(r.error);
+            return;
+          }
+          // Mark as added; exact item_id will update on next router refresh.
+          setLists((prev) =>
+            prev.map((l) =>
+              l.id === list.id
+                ? { ...l, item_id_for_this_title: "optimistic" }
+                : l
+            )
+          );
+          router.refresh();
+        }
+      } finally {
+        setBusyId(null);
+      }
+    });
+  }
+
+  const summary =
+    inCount === 0
+      ? "Add to list"
+      : inCount === 1
+        ? "In 1 list"
+        : `In ${inCount} lists`;
+
+  return (
+    <div className="rounded-xl bg-bg-raised p-4 ring-1 ring-white/5">
+      <details
+        ref={detailsRef}
+        open={open}
+        onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
+      >
+        <summary className="flex items-center justify-between cursor-pointer list-none">
+          <span className="inline-flex items-center gap-2 text-sm">
+            <ListPlus className="w-4 h-4 text-movie" />
+            <span className="font-semibold">{summary}</span>
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-fg-muted transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </summary>
+
+        <div className="mt-3 space-y-1">
+          {lists.length === 0 && (
+            <p className="text-xs text-fg-muted py-2">
+              You don&apos;t have any lists yet.
+            </p>
+          )}
+          {lists.map((l) => {
+            const isIn = !!l.item_id_for_this_title;
+            const isBusy = busyId === l.id;
+            return (
+              <button
+                key={l.id}
+                type="button"
+                disabled={isBusy}
+                onClick={() => toggle(l)}
+                className={`w-full flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm ring-1 transition disabled:opacity-50 ${
+                  isIn
+                    ? "bg-movie/15 ring-movie/40 text-fg"
+                    : "bg-bg ring-white/10 text-fg-muted hover:ring-white/30 hover:text-fg"
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`w-4 h-4 inline-flex items-center justify-center rounded-sm ring-1 ${
+                      isIn
+                        ? "bg-movie ring-movie text-black"
+                        : "ring-white/20"
+                    }`}
+                  >
+                    {isIn && <Check className="w-3 h-3" />}
+                  </span>
+                  <span className="truncate">{l.title}</span>
+                </span>
+                {l.is_public && (
+                  <span className="text-[9px] uppercase tracking-wider text-fg-muted shrink-0">
+                    Public
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          <Link
+            href="/movies/collections/new"
+            className="mt-2 w-full inline-flex items-center justify-center gap-1 rounded-md bg-bg px-2 py-1.5 text-xs text-fg-muted ring-1 ring-white/10 hover:text-fg hover:ring-white/30"
+          >
+            <Plus className="w-3 h-3" /> New list
+          </Link>
+
+          {error && <p className="text-xs text-wrestling">{error}</p>}
+        </div>
+      </details>
+    </div>
+  );
+}

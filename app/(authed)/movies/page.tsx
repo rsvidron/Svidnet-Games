@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Library, Star, Trophy, Film, Tv } from "lucide-react";
+import { Library, Star, Trophy, Film, Tv, ListPlus, Globe, Plus } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import TitleSearch from "./title-search";
 
@@ -52,6 +52,44 @@ export default async function MoviesPage() {
     }
     for (const [cid, users] of seen) {
       collectionRankerCounts.set(cid, users.size);
+    }
+  }
+
+  // User's own lists (collections they own), with item counts.
+  type MyList = {
+    id: string;
+    title: string;
+    description: string | null;
+    is_public: boolean;
+    is_default_watchlist: boolean;
+    item_count: number;
+  };
+  let myLists: MyList[] = [];
+  if (user) {
+    const { data: ownCols } = await supabase
+      .from("collections")
+      .select("id, title, description, is_public, is_default_watchlist, updated_at")
+      .eq("created_by", user.id)
+      .order("is_default_watchlist", { ascending: false })
+      .order("updated_at", { ascending: false });
+    if (ownCols && ownCols.length > 0) {
+      const ids = ownCols.map((c) => c.id);
+      const { data: countRows } = await supabase
+        .from("collection_items")
+        .select("collection_id")
+        .in("collection_id", ids);
+      const countMap = new Map<string, number>();
+      for (const r of countRows ?? []) {
+        countMap.set(r.collection_id, (countMap.get(r.collection_id) ?? 0) + 1);
+      }
+      myLists = ownCols.map((c) => ({
+        id: c.id,
+        title: c.title,
+        description: c.description,
+        is_public: c.is_public,
+        is_default_watchlist: c.is_default_watchlist,
+        item_count: countMap.get(c.id) ?? 0,
+      }));
     }
   }
 
@@ -168,6 +206,72 @@ export default async function MoviesPage() {
           </ul>
         )}
       </section>
+
+      {/* 2b. Your own lists (user-created collections) */}
+      {user && (
+        <section>
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="text-display text-xs tracking-poster text-fg-muted">
+              <ListPlus className="w-3 h-3 inline mr-1 -mt-0.5" />
+              Your lists
+              {myLists.length > 0 && (
+                <span className="opacity-60 ml-1">· {myLists.length}</span>
+              )}
+            </h2>
+            <Link
+              href="/movies/collections/new"
+              className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
+            >
+              <Plus className="w-3 h-3" /> New list
+            </Link>
+          </div>
+          {myLists.length === 0 ? (
+            <div className="rounded-xl bg-bg-raised p-8 text-center text-sm text-fg-muted ring-1 ring-white/5">
+              You don&apos;t have any lists yet.{" "}
+              <Link
+                href="/movies/collections/new"
+                className="text-movie hover:underline"
+              >
+                Create one
+              </Link>
+              .
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {myLists.map((l) => (
+                <li key={l.id}>
+                  <Link
+                    href={`/movies/collections/${l.id}`}
+                    className="group block rounded-xl ring-1 ring-white/5 bg-bg-raised hover:ring-movie/50 transition p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <div className="font-semibold text-sm truncate group-hover:text-movie">
+                        {l.title}
+                      </div>
+                      {l.is_public && (
+                        <Globe className="w-3 h-3 text-fg-muted shrink-0" />
+                      )}
+                    </div>
+                    {l.description && (
+                      <div className="text-xs text-fg-muted line-clamp-2">
+                        {l.description}
+                      </div>
+                    )}
+                    <div className="text-[10px] text-fg-muted mt-2">
+                      {l.item_count} title{l.item_count === 1 ? "" : "s"}
+                      {l.is_default_watchlist && (
+                        <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 bg-movie/10 ring-1 ring-movie/30 text-movie uppercase tracking-wider text-[9px] rounded-sm">
+                          Watchlist
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* 3. Watchlist — inline poster strip, full library one click away */}
       <section>

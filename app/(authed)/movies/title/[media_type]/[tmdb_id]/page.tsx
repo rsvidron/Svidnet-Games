@@ -4,6 +4,7 @@ import { ChevronLeft, Clock, Calendar, ExternalLink, Film, Tv } from "lucide-rea
 import { createClient, getUser } from "@/lib/supabase/server";
 import { tmdbGetTitle } from "@/lib/tmdb";
 import TitleReview from "./title-review";
+import AddToListPicker from "./add-to-list";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,43 @@ export default async function TitlePage({ params }: { params: Params }) {
       collection_id: list.collection_id,
     };
   });
+
+  // User's own collections (= "lists"), with whether this title is already
+  // in each. The default Watchlist is first, then the rest by most-recent.
+  type MyList = {
+    id: string;
+    title: string;
+    is_default_watchlist: boolean;
+    is_public: boolean;
+    item_id_for_this_title: string | null;
+  };
+  let myLists: MyList[] = [];
+  if (user) {
+    const { data: cols } = await supabase
+      .from("collections")
+      .select("id, title, is_default_watchlist, is_public, updated_at")
+      .eq("created_by", user.id)
+      .order("is_default_watchlist", { ascending: false })
+      .order("updated_at", { ascending: false });
+    if (cols && cols.length > 0) {
+      const ids = cols.map((c) => c.id);
+      const { data: existing } = await supabase
+        .from("collection_items")
+        .select("id, collection_id")
+        .in("collection_id", ids)
+        .eq("tmdb_id", title.tmdb_id)
+        .eq("media_type", title.media_type);
+      const inMap = new Map<string, string>();
+      for (const row of existing ?? []) inMap.set(row.collection_id, row.id);
+      myLists = cols.map((c) => ({
+        id: c.id,
+        title: c.title,
+        is_default_watchlist: c.is_default_watchlist,
+        is_public: c.is_public,
+        item_id_for_this_title: inMap.get(c.id) ?? null,
+      }));
+    }
+  }
 
   // Author display names for the lists we found.
   const authorIds = Array.from(new Set(lists.map((l) => l.user_id)));
@@ -364,6 +402,20 @@ export default async function TitlePage({ params }: { params: Params }) {
                 overview: title.overview,
               }}
             />
+
+            {user && (
+              <AddToListPicker
+                initialLists={myLists}
+                titleMeta={{
+                  tmdb_id: title.tmdb_id,
+                  media_type: title.media_type,
+                  title: title.title,
+                  poster_path: title.poster_path,
+                  release_year: title.release_year,
+                  overview: title.overview,
+                }}
+              />
+            )}
 
             {title.collection_id && (
               <Link

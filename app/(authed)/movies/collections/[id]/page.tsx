@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Users, Trophy } from "lucide-react";
+import { ChevronLeft, Users, Trophy, Globe, Lock } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import RankButton from "./rank-button";
+import OwnerPanel from "./owner-panel";
+import RemoveItemButton from "./remove-item-button";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +36,13 @@ export default async function CollectionDetailPage({
   const { data: col } = await supabase
     .from("collections")
     .select(
-      "id, title, description, cover_poster, is_active, tmdb_collection_id"
+      "id, title, description, cover_poster, is_active, tmdb_collection_id, created_by, is_public, is_default_watchlist"
     )
     .eq("id", id)
     .single();
   if (!col) notFound();
+
+  const isOwner = !!user && col.created_by === user.id;
 
   const { data: itemsRaw } = await supabase
     .from("collection_items")
@@ -171,8 +175,19 @@ export default async function CollectionDetailPage({
           <div className="w-28 sm:w-40 aspect-[2/3] rounded-lg bg-bg-raised ring-1 ring-white/10 shrink-0" />
         )}
         <div className="min-w-0 flex-1">
-          <div className="inline-block mb-2 px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
-            Collection
+          <div className="inline-flex items-center gap-2 mb-2">
+            <span className="px-2 py-0.5 text-[10px] tracking-widest uppercase text-movie ring-1 ring-movie/40 rounded-sm">
+              {col.created_by ? "List" : "Collection"}
+            </span>
+            {col.created_by && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] tracking-widest uppercase text-fg-muted ring-1 ring-white/10 rounded-sm">
+                {col.is_public ? (
+                  <><Globe className="w-3 h-3" /> Public</>
+                ) : (
+                  <><Lock className="w-3 h-3" /> Private</>
+                )}
+              </span>
+            )}
           </div>
           <h1 className="text-display text-3xl sm:text-5xl leading-none">
             {col.title}
@@ -196,7 +211,78 @@ export default async function CollectionDetailPage({
         </div>
       </section>
 
-      {/* Consensus */}
+      {isOwner && (
+        <OwnerPanel
+          collectionId={col.id}
+          initialTitle={col.title}
+          initialDescription={col.description}
+          initialIsPublic={col.is_public}
+          isDefaultWatchlist={col.is_default_watchlist}
+        />
+      )}
+
+      {/* For user-owned lists, show a simple titles view instead of the
+          ranking consensus — ranking is still available via the button
+          above, but users expect their list page to show what's in it. */}
+      {col.created_by ? (
+        <section>
+          <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
+            Titles
+          </h2>
+          {items.length === 0 ? (
+            <div className="rounded-xl bg-bg-raised p-6 text-center text-sm text-fg-muted ring-1 ring-white/5">
+              Nothing here yet. Search for a title and use{" "}
+              <span className="text-movie">Add to list</span> to drop it in.
+            </div>
+          ) : (
+            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className="group relative rounded-lg overflow-hidden ring-1 ring-white/5 bg-bg-raised"
+                >
+                  <Link
+                    href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
+                    className="block"
+                  >
+                    {item.poster_path ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`https://image.tmdb.org/t/p/w342${item.poster_path}`}
+                        alt=""
+                        className="w-full aspect-[2/3] object-cover group-hover:opacity-80 transition"
+                      />
+                    ) : (
+                      <div className="w-full aspect-[2/3] bg-bg" />
+                    )}
+                    <div className="p-2">
+                      <div className="text-sm font-semibold truncate group-hover:text-movie">
+                        {item.title}
+                      </div>
+                      {item.release_year && (
+                        <div className="text-[10px] text-fg-muted">
+                          {item.release_year}
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                  {isOwner && (
+                    <div className="absolute top-2 right-2">
+                      <RemoveItemButton
+                        itemId={item.id}
+                        title={item.title}
+                      />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {/* Admin-curated collection: show ranking consensus as before. */}
+      {!col.created_by && (
       <section>
         <h2 className="text-display text-xs tracking-poster text-fg-muted mb-4 before:content-[''] before:inline-block before:w-6 before:h-[2px] before:bg-movie before:mr-3 before:align-middle">
           <Trophy className="w-3 h-3 inline mr-1 -mt-0.5" />
@@ -279,6 +365,7 @@ export default async function CollectionDetailPage({
           </ol>
         )}
       </section>
+      )}
     </div>
   );
 }
