@@ -6,6 +6,8 @@ import { Trash2, Pencil, Check, X, Star } from "lucide-react";
 import { updateReview, deleteReview } from "./actions";
 import { STATUSES, type Status } from "./constants";
 
+export type RatingCategory = { id: string; name: string };
+
 export type Review = {
   id: string;
   tmdb_id: string;
@@ -16,6 +18,7 @@ export type Review = {
   status: Status;
   rating: number | null;
   review_text: string | null;
+  categoryScores: Record<string, number>; // category_id → 1–5
 };
 
 const statusLabels: Record<Status, { text: string; chipClass: string }> = {
@@ -33,7 +36,13 @@ const statusLabels: Record<Status, { text: string; chipClass: string }> = {
   },
 };
 
-export default function ReviewCard({ review }: { review: Review }) {
+export default function ReviewCard({
+  review,
+  categories,
+}: {
+  review: Review;
+  categories: RatingCategory[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -42,6 +51,13 @@ export default function ReviewCard({ review }: { review: Review }) {
   const [rating, setRating] = useState<number | null>(review.rating);
   const [text, setText] = useState(review.review_text ?? "");
   const [hover, setHover] = useState<number | null>(null);
+  const [categoryScores, setCategoryScores] = useState<Record<string, number | null>>(
+    () => {
+      const seed: Record<string, number | null> = {};
+      for (const c of categories) seed[c.id] = review.categoryScores[c.id] ?? null;
+      return seed;
+    }
+  );
   const [error, setError] = useState<string | null>(null);
 
   function handleSave() {
@@ -52,6 +68,10 @@ export default function ReviewCard({ review }: { review: Review }) {
         status,
         rating: status === "watched" ? rating : null,
         review_text: text || null,
+        categoryScores: categories.map((c) => ({
+          category_id: c.id,
+          score: categoryScores[c.id] ?? null,
+        })),
       });
       if (!r.ok) {
         setError(r.error);
@@ -75,11 +95,19 @@ export default function ReviewCard({ review }: { review: Review }) {
     setStatus(review.status);
     setRating(review.rating);
     setText(review.review_text ?? "");
+    const reset: Record<string, number | null> = {};
+    for (const c of categories) reset[c.id] = review.categoryScores[c.id] ?? null;
+    setCategoryScores(reset);
     setEditing(false);
     setError(null);
   }
 
   const chip = statusLabels[status];
+
+  // Read-only summary: list the categories the user has scored.
+  const scoredCategoryLines = categories
+    .filter((c) => review.categoryScores[c.id])
+    .map((c) => ({ name: c.name, score: review.categoryScores[c.id] }));
 
   return (
     <div className="rounded-xl bg-bg-raised ring-1 ring-white/5 p-3 flex gap-3">
@@ -142,29 +170,91 @@ export default function ReviewCard({ review }: { review: Review }) {
               })}
             </div>
 
-            {/* Star rating (only for watched) */}
+            {/* Overall star rating (only for watched) */}
             {status === "watched" && (
-              <div className="flex items-center gap-1" onMouseLeave={() => setHover(null)}>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
-                  const filled = (hover ?? rating ?? 0) >= n;
-                  return (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setRating(rating === n ? null : n)}
-                      onMouseEnter={() => setHover(n)}
-                      aria-label={`${n} / 10`}
-                      className={`text-lg leading-none ${
-                        filled ? "text-gold" : "text-fg-muted/40"
-                      } hover:scale-110 transition-transform`}
-                    >
-                      ★
-                    </button>
-                  );
-                })}
-                {rating && (
-                  <span className="ml-2 text-xs text-fg-muted">{rating} / 10</span>
-                )}
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+                  Overall
+                </div>
+                <div
+                  className="flex items-center gap-1"
+                  onMouseLeave={() => setHover(null)}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                    const filled = (hover ?? rating ?? 0) >= n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setRating(rating === n ? null : n)}
+                        onMouseEnter={() => setHover(n)}
+                        aria-label={`${n} / 10`}
+                        className={`text-lg leading-none ${
+                          filled ? "text-gold" : "text-fg-muted/40"
+                        } hover:scale-110 transition-transform`}
+                      >
+                        ★
+                      </button>
+                    );
+                  })}
+                  {rating && (
+                    <span className="ml-2 text-xs text-fg-muted">
+                      {rating} / 10
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Per-category 1–5 (only for watched, only if admin defined any) */}
+            {status === "watched" && categories.length > 0 && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
+                  Categories
+                </div>
+                <div className="space-y-1">
+                  {categories.map((c) => {
+                    const score = categoryScores[c.id] ?? 0;
+                    return (
+                      <div
+                        key={c.id}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <span className="w-28 shrink-0 text-xs text-fg-muted">
+                          {c.name}
+                        </span>
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((n) => {
+                            const filled = score >= n;
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                aria-label={`${c.name} ${n} / 5`}
+                                onClick={() =>
+                                  setCategoryScores((prev) => ({
+                                    ...prev,
+                                    [c.id]: prev[c.id] === n ? null : n,
+                                  }))
+                                }
+                                className={`text-base leading-none ${
+                                  filled ? "text-movie" : "text-fg-muted/30"
+                                } hover:scale-110 transition-transform`}
+                              >
+                                ★
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {score > 0 && (
+                          <span className="text-[10px] text-fg-muted">
+                            {score}/5
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -210,6 +300,24 @@ export default function ReviewCard({ review }: { review: Review }) {
           </div>
         ) : (
           <>
+            {scoredCategoryLines.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                {scoredCategoryLines.map(({ name, score }) => (
+                  <span
+                    key={name}
+                    className="inline-flex items-center gap-1 text-[11px]"
+                  >
+                    <span className="text-fg-muted">{name}</span>
+                    <span className="text-movie">
+                      {"★".repeat(score ?? 0)}
+                      <span className="text-fg-muted/30">
+                        {"★".repeat(5 - (score ?? 0))}
+                      </span>
+                    </span>
+                  </span>
+                ))}
+              </div>
+            )}
             {review.review_text && (
               <p className="mt-2 text-sm text-fg-muted/80 line-clamp-2">
                 {review.review_text}

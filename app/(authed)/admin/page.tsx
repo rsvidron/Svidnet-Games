@@ -124,6 +124,24 @@ export default async function AdminHomePage() {
           </div>
         )}
       </section>
+
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-fg-muted">
+            Movie rating categories
+          </h2>
+          <Link
+            href="/admin/rating-categories"
+            className="text-sm text-fg-muted hover:text-fg"
+          >
+            Manage →
+          </Link>
+        </div>
+        <p className="text-sm text-fg-muted">
+          Dimensions users score a movie on (Story, Acting, Visuals…). 1–5
+          stars each, under the overall rating.
+        </p>
+      </section>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, Library } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
-import ReviewCard, { type Review } from "./review-editor";
+import ReviewCard, { type Review, type RatingCategory } from "./review-editor";
 import AddForm from "./add-form";
 import { STATUSES, type Status } from "./constants";
 
@@ -63,6 +63,27 @@ export default async function LibraryPage({
     }
   }
 
+  // Active rating categories, in admin-defined order.
+  const { data: catRows } = await supabase
+    .from("rating_categories")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  const categories: RatingCategory[] = catRows ?? [];
+
+  // Per-review category scores, loaded in one shot for the rows we're showing.
+  const reviewIds = (rows ?? []).map((r) => r.id);
+  let scoresByReview: Record<string, Record<string, number>> = {};
+  if (reviewIds.length > 0) {
+    const { data: scoreRows } = await supabase
+      .from("review_category_scores")
+      .select("review_id, category_id, score")
+      .in("review_id", reviewIds);
+    for (const s of scoreRows ?? []) {
+      (scoresByReview[s.review_id] ??= {})[s.category_id] = s.score;
+    }
+  }
+
   const reviews: Review[] = (rows ?? []).map((r) => ({
     id: r.id,
     tmdb_id: r.tmdb_id,
@@ -73,6 +94,7 @@ export default async function LibraryPage({
     status: r.status as Status,
     rating: r.rating,
     review_text: r.review_text,
+    categoryScores: scoresByReview[r.id] ?? {},
   }));
 
   const existingKeys = reviews.map((r) => `${r.media_type}:${r.tmdb_id}`);
@@ -138,7 +160,7 @@ export default async function LibraryPage({
         <ul className="space-y-2">
           {reviews.map((r) => (
             <li key={r.id}>
-              <ReviewCard review={r} />
+              <ReviewCard review={r} categories={categories} />
             </li>
           ))}
         </ul>

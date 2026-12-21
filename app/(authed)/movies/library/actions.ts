@@ -77,6 +77,15 @@ const UpdateSchema = z.object({
   status: z.enum(STATUSES),
   rating: z.number().int().min(1).max(10).nullable(),
   review_text: z.string().max(2000).nullable(),
+  // Per-category 1–5 scores. Null means "clear this category's score".
+  categoryScores: z
+    .array(
+      z.object({
+        category_id: z.string().uuid(),
+        score: z.number().int().min(1).max(5).nullable(),
+      })
+    )
+    .optional(),
 });
 
 export async function updateReview(
@@ -100,6 +109,33 @@ export async function updateReview(
     .eq("id", data.id)
     .eq("user_id", user.id);
   if (error) return { ok: false, error: error.message };
+
+  // Category scores are only kept when watched; wipe them if not.
+  if (data.status !== "watched") {
+    await supabase
+      .from("review_category_scores")
+      .delete()
+      .eq("review_id", data.id);
+  } else if (data.categoryScores) {
+    for (const cs of data.categoryScores) {
+      if (cs.score === null) {
+        await supabase
+          .from("review_category_scores")
+          .delete()
+          .eq("review_id", data.id)
+          .eq("category_id", cs.category_id);
+      } else {
+        await supabase.from("review_category_scores").upsert(
+          {
+            review_id: data.id,
+            category_id: cs.category_id,
+            score: cs.score,
+          },
+          { onConflict: "review_id,category_id" }
+        );
+      }
+    }
+  }
 
   revalidatePath("/movies/library");
   revalidatePath("/movies");
