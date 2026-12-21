@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, Library } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getMediaStatuses } from "@/lib/overseerr";
 import ReviewCard, { type Review, type RatingCategory } from "./review-editor";
 import AddForm from "./add-form";
 import { STATUSES, type Status } from "./constants";
@@ -84,6 +85,14 @@ export default async function LibraryPage({
     }
   }
 
+  // Batched Plex availability for the visible rows.
+  const plexStatuses = await getMediaStatuses(
+    (rows ?? []).map((r) => ({
+      tmdbId: Number(r.tmdb_id),
+      mediaType: r.media_type as "movie" | "tv",
+    }))
+  );
+
   const reviews: Review[] = (rows ?? []).map((r) => ({
     id: r.id,
     tmdb_id: r.tmdb_id,
@@ -95,6 +104,7 @@ export default async function LibraryPage({
     rating: r.rating,
     review_text: r.review_text,
     categoryScores: scoresByReview[r.id] ?? {},
+    plexStatus: plexStatuses.get(`${r.media_type}:${r.tmdb_id}`)?.status ?? null,
   }));
 
   const existingKeys = reviews.map((r) => `${r.media_type}:${r.tmdb_id}`);

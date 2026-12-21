@@ -2,9 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft, Users, Trophy, Globe, Lock } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getMediaStatuses } from "@/lib/overseerr";
 import RankButton from "./rank-button";
 import OwnerPanel from "./owner-panel";
 import RemoveItemButton from "./remove-item-button";
+import PlexBadge from "@/components/plex-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +144,14 @@ export default async function CollectionDetailPage({
     });
   }
 
+  // Batched Plex availability for every title in this collection.
+  const plexStatuses = await getMediaStatuses(
+    items.map((it) => ({
+      tmdbId: Number(it.tmdb_id),
+      mediaType: it.media_type as "movie" | "tv",
+    }))
+  );
+
   // Consensus: sort items by average rank ascending; items with no rankers
   // stay at the bottom in their canonical order.
   const consensus = Array.from(canonicalByKey.values()).sort((a, b) => {
@@ -245,7 +255,7 @@ export default async function CollectionDetailPage({
                 <li key={item.id} className="group relative">
                   <Link
                     href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
-                    className="poster-link block"
+                    className="poster-link block relative"
                   >
                     {item.poster_path ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -257,6 +267,12 @@ export default async function CollectionDetailPage({
                     ) : (
                       <div className="w-full aspect-[2/3] bg-bg-muted" />
                     )}
+                    <PlexBadge
+                      status={
+                        plexStatuses.get(`${item.media_type}:${item.tmdb_id}`)
+                          ?.status
+                      }
+                    />
                   </Link>
                   <div className="mt-2 px-0.5">
                     <div className="text-xs sm:text-sm font-medium line-clamp-2 group-hover:text-accent transition-colors">
@@ -314,18 +330,24 @@ export default async function CollectionDetailPage({
                   <Link
                     href={`/movies/title/${item.media_type}/${item.tmdb_id}`}
                     aria-label={`Open ${item.title}`}
-                    className="shrink-0"
+                    className="shrink-0 relative"
                   >
                     {item.poster_path ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={`https://image.tmdb.org/t/p/w92${item.poster_path}`}
                         alt=""
-                        className="w-12 rounded ring-1 ring-white/10 object-cover hover:ring-movie/50 transition"
+                        className="w-12 rounded ring-1 ring-border object-cover hover:ring-accent/50 transition"
                       />
                     ) : (
-                      <div className="w-12 aspect-[2/3] rounded bg-bg ring-1 ring-white/10" />
+                      <div className="w-12 aspect-[2/3] rounded bg-bg ring-1 ring-border" />
                     )}
+                    <PlexBadge
+                      status={
+                        plexStatuses.get(`${item.media_type}:${item.tmdb_id}`)
+                          ?.status
+                      }
+                    />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <Link

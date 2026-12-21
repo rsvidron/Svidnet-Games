@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Film, Tv, Globe, Plus, ArrowRight } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import TitleSearch from "./title-search";
+import PlexBadge from "@/components/plex-badge";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +133,15 @@ export default async function MoviesPage() {
     }));
   }
 
+  // Batched Plex availability for the watchlist row. Overseerr is slow-ish
+  // per call so we only lookup what we're about to render.
+  const plexStatuses = await getMediaStatuses(
+    recentWatchlist.map((r) => ({
+      tmdbId: Number(r.tmdb_id),
+      mediaType: r.media_type,
+    }))
+  );
+
   return (
     <div className="space-y-12">
       {/* Header — Overseerr-style: title left, big search below */}
@@ -162,6 +173,9 @@ export default async function MoviesPage() {
                 title={r.title}
                 posterPath={r.poster_path}
                 mediaType={r.media_type}
+                plexStatus={
+                  plexStatuses.get(`${r.media_type}:${r.tmdb_id}`)?.status
+                }
               />
             ))}
           </PosterRow>
@@ -315,17 +329,19 @@ function PosterTile({
   subtitle,
   posterPath,
   mediaType,
+  plexStatus,
 }: {
   href: string;
   title: string;
   subtitle?: string;
   posterPath: string | null;
   mediaType?: "movie" | "tv";
+  plexStatus?: MediaStatus;
 }) {
   const Icon = mediaType === "tv" ? Tv : Film;
   return (
     <li className="shrink-0 w-28 sm:w-auto snap-start">
-      <Link href={href} className="poster-link block" title={title}>
+      <Link href={href} className="poster-link block relative" title={title}>
         {posterPath ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -338,6 +354,7 @@ function PosterTile({
             <Icon className="w-6 h-6 text-fg-subtle" />
           </div>
         )}
+        <PlexBadge status={plexStatus} />
       </Link>
       <div className="mt-2 px-0.5">
         <div className="text-xs sm:text-sm font-medium line-clamp-2">

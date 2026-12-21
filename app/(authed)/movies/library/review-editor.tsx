@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Trash2, Pencil, Check, X, Star } from "lucide-react";
 import { updateReview, deleteReview } from "./actions";
 import { STATUSES, type Status } from "./constants";
+import PlexBadge from "@/components/plex-badge";
+import type { MediaStatus } from "@/lib/overseerr";
 
 export type RatingCategory = { id: string; name: string };
 
@@ -20,6 +22,7 @@ export type Review = {
   rating: number | null;
   review_text: string | null;
   categoryScores: Record<string, number>; // category_id → 1–5
+  plexStatus?: MediaStatus | null;
 };
 
 function categoryAverage(
@@ -134,7 +137,7 @@ export default function ReviewCard({
       <Link
         href={titleHref}
         aria-label={`Open ${review.title}`}
-        className="shrink-0 self-start"
+        className="shrink-0 self-start relative"
       >
         {review.poster_path ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -146,6 +149,7 @@ export default function ReviewCard({
         ) : (
           <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border" />
         )}
+        <PlexBadge status={review.plexStatus} />
       </Link>
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
