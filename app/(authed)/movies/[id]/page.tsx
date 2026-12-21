@@ -4,6 +4,7 @@ import { ChevronLeft, Globe2, Lock } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 import ListEditor, { type ListInitialData } from "./editor";
+import ItemsOwnerControls, { type ListedItem } from "./items-owner";
 
 export const dynamic = "force-dynamic";
 
@@ -130,6 +131,21 @@ export default async function ListDetailPage({
           </ol>
         )}
       </section>
+
+      {isOwner && (
+        <ItemsOwnerControls
+          listId={list.id}
+          items={(items ?? []).map<ListedItem>((i) => ({
+            id: i.id,
+            rank: i.rank,
+            tmdb_id: i.tmdb_id,
+            media_type: i.media_type as "movie" | "tv",
+            title: i.title,
+            poster_path: i.poster_path,
+            release_year: i.release_year,
+          }))}
+        />
+      )}
 
       {isOwner && <ListEditor initialData={initialData} />}
     </div>
