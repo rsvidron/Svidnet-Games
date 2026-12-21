@@ -112,7 +112,16 @@ export async function POST(req: NextRequest) {
   }
   const data = parsed.data;
 
-  const supabase = createAdminClient();
+  let supabase;
+  try {
+    supabase = createAdminClient();
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return NextResponse.json(
+      { ok: false, error: `Server misconfigured: ${msg}` },
+      { status: 503 }
+    );
+  }
 
   // If replace_if_title_exists, wipe any existing event with the same title.
   // Cascading FKs clean up its questions, submissions and answers.
