@@ -21,6 +21,17 @@ export type Review = {
   categoryScores: Record<string, number>; // category_id → 1–5
 };
 
+function categoryAverage(
+  categories: RatingCategory[],
+  scores: Record<string, number | null | undefined>
+): number | null {
+  const filled = categories
+    .map((c) => scores[c.id])
+    .filter((s): s is number => typeof s === "number" && s > 0);
+  if (filled.length === 0) return null;
+  return filled.reduce((sum, n) => sum + n, 0) / filled.length;
+}
+
 const statusLabels: Record<Status, { text: string; chipClass: string }> = {
   watchlist: {
     text: "Watchlist",
@@ -104,6 +115,12 @@ export default function ReviewCard({
 
   const chip = statusLabels[status];
 
+  // Aggregate: average of filled 1–5 scores. Editor uses the live state
+  // so the number updates as stars are clicked; read-only mode uses the
+  // persisted scores so it stays truthful.
+  const liveAverage = categoryAverage(categories, categoryScores);
+  const savedAverage = categoryAverage(categories, review.categoryScores);
+
   // Read-only summary: list the categories the user has scored.
   const scoredCategoryLines = categories
     .filter((c) => review.categoryScores[c.id])
@@ -141,6 +158,12 @@ export default function ReviewCard({
                 <span className="inline-flex items-center gap-0.5 text-xs text-gold font-semibold">
                   <Star className="w-3.5 h-3.5 fill-gold" />
                   {rating}
+                </span>
+              )}
+              {status === "watched" && savedAverage !== null && (
+                <span className="inline-flex items-center gap-0.5 text-[10px] text-movie font-semibold">
+                  <Star className="w-3 h-3 fill-movie" />
+                  {savedAverage.toFixed(1)}
                 </span>
               )}
             </div>
@@ -209,8 +232,19 @@ export default function ReviewCard({
             {/* Per-category 1–5 (only for watched, only if admin defined any) */}
             {status === "watched" && categories.length > 0 && (
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-fg-muted mb-1">
-                  Categories
+                <div className="flex items-baseline justify-between mb-1">
+                  <span className="text-[10px] uppercase tracking-wider text-fg-muted">
+                    Categories
+                  </span>
+                  {liveAverage !== null && (
+                    <span className="text-[10px] text-movie">
+                      Avg&nbsp;
+                      <span className="font-semibold">
+                        {liveAverage.toFixed(1)}
+                      </span>
+                      &nbsp;/ 5
+                    </span>
+                  )}
                 </div>
                 <div className="space-y-1">
                   {categories.map((c) => {
