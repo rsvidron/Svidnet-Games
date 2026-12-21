@@ -166,41 +166,102 @@ export default async function EventDetailPage({
     viewerIsAdmin = viewerProfile?.role === "admin";
   }
 
-  // For the leaderboard: all submissions + their profiles. RLS allows
-  // reading every submission once the event is locked; we only render
-  // the leaderboard when is_graded is true, which implies past-lock.
-  let leaderboard: {
+  // For the leaderboard and picks comparison: pull every submission on
+  // this event once the window is locked (RLS also enforces this). This
+  // powers both the leaderboard and the "who picked what" chips on each
+  // match.
+  type LeaderboardRow = {
     user_id: string;
     score: number | null;
     max_score: number | null;
     display_name: string;
     avatar_url: string | null;
-  }[] = [];
-  if (event.is_graded) {
+  };
+  let leaderboard: LeaderboardRow[] = [];
+  let pickersByQuestion: Map<
+    string,
+    Map<
+      string,
+      { user_id: string; display_name: string; avatar_url: string | null }[]
+    >
+  > = new Map();
+
+  if (locked || event.is_graded) {
     const { data: subs } = await supabase
       .from("wrestling_submissions")
-      .select("user_id, score, max_score")
+      .select("id, user_id, score, max_score")
       .eq("event_id", id)
       .order("score", { ascending: false, nullsFirst: false });
+
     const userIds = (subs ?? []).map((s) => s.user_id);
+    let profileMap = new Map<
+      string,
+      { display_name: string; avatar_url: string | null }
+    >();
     if (userIds.length > 0) {
       const { data: profiles } = await supabase
         .from("profiles")
         .select("id, display_name, avatar_url")
         .in("id", userIds);
-      const profileMap = new Map(
-        (profiles ?? []).map((p) => [p.id, p])
+      profileMap = new Map(
+        (profiles ?? []).map((p) => [
+          p.id,
+          { display_name: p.display_name, avatar_url: p.avatar_url },
+        ])
       );
-      leaderboard = (subs ?? []).map((s) => {
-        const p = profileMap.get(s.user_id);
-        return {
-          user_id: s.user_id,
-          score: s.score,
-          max_score: s.max_score,
-          display_name: p?.display_name ?? "Someone",
-          avatar_url: p?.avatar_url ?? null,
+    }
+
+    leaderboard = (subs ?? []).map((s) => {
+      const p = profileMap.get(s.user_id);
+      return {
+        user_id: s.user_id,
+        score: s.score,
+        max_score: s.max_score,
+        display_name: p?.display_name ?? "Someone",
+        avatar_url: p?.avatar_url ?? null,
+      };
+    });
+
+    // Load every answer across every submission, then group by question
+    // and by the picked option value.
+    const submissionIds = (subs ?? []).map((s) => s.id);
+    if (submissionIds.length > 0) {
+      const subUserMap = new Map(
+        (subs ?? []).map((s) => [s.id, s.user_id])
+      );
+      const { data: allAnswers } = await supabase
+        .from("wrestling_answers")
+        .select("submission_id, question_id, answer_value");
+      for (const a of allAnswers ?? []) {
+        if (!subUserMap.has(a.submission_id)) continue;
+        const userId = subUserMap.get(a.submission_id)!;
+        const profile = profileMap.get(userId);
+        const picker = {
+          user_id: userId,
+          display_name: profile?.display_name ?? "Someone",
+          avatar_url: profile?.avatar_url ?? null,
         };
-      });
+
+        // Each answer may be a single string (mc/dropdown/short) or an
+        // array (checkbox); normalize to a list of keys.
+        const raw = a.answer_value;
+        const keys: string[] = Array.isArray(raw)
+          ? raw.map(String)
+          : raw === null || raw === undefined
+            ? []
+            : [String(raw)];
+
+        let perOption = pickersByQuestion.get(a.question_id);
+        if (!perOption) {
+          perOption = new Map();
+          pickersByQuestion.set(a.question_id, perOption);
+        }
+        for (const key of keys) {
+          const list = perOption.get(key) ?? [];
+          list.push(picker);
+          perOption.set(key, list);
+        }
+      }
     }
   }
 
@@ -258,13 +319,16 @@ export default async function EventDetailPage({
 
       {/* Final card: always visible once the event is locked or graded,
           so anyone can read the matches. Highlights the winner when the
-          event is graded. */}
+          event is graded; each option carries chips for the people who
+          picked it. */}
       {(event.is_graded || locked) && rawQuestions.length > 0 && (
         <FinalCard
           questions={rawQuestions}
           isGraded={event.is_graded}
           myAnswers={myAnswers}
           alreadySubmitted={alreadySubmitted}
+          pickersByQuestion={pickersByQuestion}
+          currentUserId={user?.id ?? null}
         />
       )}
 
@@ -386,11 +450,56 @@ function PosterHero({
   );
 }
 
+type Picker = {
+  user_id: string;
+  display_name: string;
+  avatar_url: string | null;
+};
+
+function PickerChip({
+  picker,
+  isMe,
+  isCorrect,
+}: {
+  picker: Picker;
+  isMe: boolean;
+  isCorrect: boolean;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ring-1 ${
+        isMe
+          ? "bg-wrestling/15 ring-wrestling text-fg"
+          : isCorrect
+            ? "bg-gold/20 ring-gold/40 text-fg"
+            : "bg-white/5 ring-white/10 text-fg-muted"
+      }`}
+      title={picker.display_name}
+    >
+      {picker.avatar_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={picker.avatar_url}
+          alt=""
+          className="w-4 h-4 rounded-full object-cover"
+        />
+      ) : (
+        <span className="w-4 h-4 rounded-full bg-white/10 inline-block" />
+      )}
+      <span className="max-w-[9rem] truncate">
+        {isMe ? "You" : picker.display_name}
+      </span>
+    </span>
+  );
+}
+
 function FinalCard({
   questions,
   isGraded,
   myAnswers,
   alreadySubmitted,
+  pickersByQuestion,
+  currentUserId,
 }: {
   questions: RawQuestion[];
   isGraded: boolean;
@@ -399,6 +508,8 @@ function FinalCard({
     answer_value: AnswerValue;
   }[];
   alreadySubmitted: boolean;
+  pickersByQuestion: Map<string, Map<string, Picker[]>>;
+  currentUserId: string | null;
 }) {
   const myPickByQ = new Map(myAnswers.map((a) => [a.question_id, a.answer_value]));
   return (
@@ -435,21 +546,39 @@ function FinalCard({
                       (Array.isArray(myPick)
                         ? myPick.includes(opt)
                         : myPick === opt);
+                    const pickers =
+                      pickersByQuestion.get(q.id)?.get(opt) ?? [];
                     return (
                       <li
                         key={opt}
-                        className={`rounded-lg px-3 py-2 ring-1 flex items-center gap-2 ${
+                        className={`rounded-lg px-3 py-2 ring-1 ${
                           isWinner
                             ? "bg-gold/15 ring-gold text-fg"
                             : "bg-bg ring-white/5 text-fg-muted"
                         }`}
                       >
-                        {isWinner && <Trophy className="w-3.5 h-3.5 text-gold shrink-0" />}
-                        <span className="flex-1">{opt}</span>
-                        {isMine && (
-                          <span className="text-[10px] uppercase tracking-wider text-wrestling">
-                            Your pick
-                          </span>
+                        <div className="flex items-center gap-2">
+                          {isWinner && (
+                            <Trophy className="w-3.5 h-3.5 text-gold shrink-0" />
+                          )}
+                          <span className="flex-1">{opt}</span>
+                          {isMine && (
+                            <span className="text-[10px] uppercase tracking-wider text-wrestling">
+                              Your pick
+                            </span>
+                          )}
+                        </div>
+                        {pickers.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {pickers.map((p) => (
+                              <PickerChip
+                                key={p.user_id}
+                                picker={p}
+                                isMe={p.user_id === currentUserId}
+                                isCorrect={isWinner}
+                              />
+                            ))}
+                          </div>
                         )}
                       </li>
                     );

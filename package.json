@@ -8,7 +8,8 @@
     "start": "next start -p ${PORT:-3000}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "add-event": "tsx scripts/add-wrestling-event.ts"
+    "add-event": "tsx scripts/add-wrestling-event.ts",
+    "grade-event": "tsx scripts/grade-wrestling-event.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

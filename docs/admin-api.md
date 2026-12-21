@@ -78,6 +78,43 @@ Success:
 Failure: HTTP 400 / 401 / 500 with `{ "ok": false, "error": "…" }` and
 (for 400) a `details` field with per-field Zod errors.
 
+## Posting results after an event
+
+Once a PLE actually airs, call this to write per-match winners, re-score
+every submission, and flip the event to `is_graded`.
+
+```
+POST /api/admin/wrestling/events/<event_id>/results
+Authorization: Bearer <ADMIN_API_TOKEN>
+Content-Type: application/json
+```
+
+Body:
+
+```json
+{
+  "winners": {
+    "Undisputed WWE Championship: Sami Zayn (c) vs. Kevin Owens": "Sami Zayn",
+    "Intercontinental Championship: Ethan Page (c) vs. Chad Gable": "Chad Gable",
+    "Demon Rules Match: \"The Demon\" Finn Bálor vs. GUNTHER": "Finn Bálor"
+  },
+  "mark_graded": true
+}
+```
+
+Rules:
+
+- Keys of `winners` are either the question's uuid **or** its exact
+  `question_text`. Text is the friendlier option for an AI-authored call.
+- Values are strings for single-answer types or arrays of strings for
+  `checkbox`.
+- Questions not named in `winners` keep whatever `correct_answer` they
+  already had (which may be `null`). `mark_graded: false` writes the
+  answers and re-scores without flipping the event to graded.
+- The response reports `questions_graded`, `questions_total`,
+  `unknown_winners` (keys that didn't match anything), and
+  `submissions_rescored`.
+
 ## Usage
 
 ### curl
