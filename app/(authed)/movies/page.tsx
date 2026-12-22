@@ -184,7 +184,12 @@ export default async function MoviesPage() {
       <div
         className={
           canSeePlexActivity
-            ? "lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
+            ? // On mobile the two columns stack as plain block children;
+              // space-y-12 adds the gap between them (between "Collections
+              // to rank" and "Recently on Plex"). Desktop uses the grid's
+              // own gap-10 and zeros out space-y so stacking rules don't
+              // double up.
+              "space-y-12 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
             : ""
         }
       >
