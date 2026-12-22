@@ -189,26 +189,6 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
-      {/* Quick chips under the search: Watch log with a pending-invite dot
-          (mobile visibility matters; on desktop a sidebar card would
-          duplicate what the chip shows). */}
-      {user && (
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/movies/watches"
-            className="relative inline-flex items-center gap-1.5 rounded-full bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
-          >
-            <CalendarCheck className="w-3.5 h-3.5" />
-            Watch log
-            {pendingInviteCount > 0 && (
-              <span className="ml-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full bg-accent text-white text-[10px] font-semibold">
-                {pendingInviteCount}
-              </span>
-            )}
-          </Link>
-        </div>
-      )}
-
       {/* Grid activates only at lg so mobile stays a plain block.
           Under `grid`, a 1fr implicit column sizes to its grid item's
           min-content, and a horizontal scroll row has very wide
@@ -351,6 +331,26 @@ export default async function MoviesPage() {
             for users with request access. */}
         {canSeePlexActivity && <PlexActivity />}
       </div>
+
+      {/* Watch log entry — seek-out feature, so it lives at the very
+          bottom. Still carries a pending-invite badge when applicable
+          so you don't miss a tag someone sent you. */}
+      {user && (
+        <div className="flex flex-wrap gap-2 pt-2">
+          <Link
+            href="/movies/watches"
+            className="relative inline-flex items-center gap-1.5 rounded-full bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+          >
+            <CalendarCheck className="w-3.5 h-3.5" />
+            Watch log
+            {pendingInviteCount > 0 && (
+              <span className="ml-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full bg-accent text-white text-[10px] font-semibold">
+                {pendingInviteCount}
+              </span>
+            )}
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
