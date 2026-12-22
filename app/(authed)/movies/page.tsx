@@ -395,7 +395,7 @@ function PosterRow({
   // instead of butting right up against it.
   return (
     <ul
-      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 px-7 snap-x sm:grid ${
+      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 pl-7 pr-4 snap-x sm:grid ${
         compact ? "sm:grid-cols-5 lg:grid-cols-8" : "sm:grid-cols-4 lg:grid-cols-6"
       } sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible`}
     >
