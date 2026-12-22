@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Film, Tv, Globe, Plus, ArrowRight, Star } from "lucide-react";
+import { Film, Tv, Globe, Plus, ArrowRight } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import TitleSearch from "./title-search";
@@ -394,8 +394,7 @@ function PosterTile({
 }) {
   const Icon = mediaType === "tv" ? Tv : Film;
   // Featured gets a gold ring + soft outer glow so admin-pinned
-  // collections pop out of the scroll row, plus a gold star in the
-  // top-left (balancing the Plex badge in the top-right).
+  // collections pop out of the scroll row.
   const featuredClass = featured
     ? "ring-2 ring-gold shadow-[0_0_18px_-2px_rgba(255,184,0,0.55)]"
     : "";
@@ -419,15 +418,6 @@ function PosterTile({
           <div className="w-full aspect-[2/3] bg-bg-muted flex items-center justify-center">
             <Icon className="w-6 h-6 text-fg-subtle" />
           </div>
-        )}
-        {featured && (
-          <span
-            className="absolute top-1.5 left-1.5 inline-flex items-center justify-center w-6 h-6 rounded-full bg-gold text-black shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
-            aria-label="Featured"
-            title="Featured"
-          >
-            <Star className="w-3.5 h-3.5 fill-black" />
-          </span>
         )}
         <PlexBadge status={plexStatus} />
       </Link>
