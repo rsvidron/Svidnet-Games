@@ -161,7 +161,7 @@ export default async function MoviesPage() {
   }
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       {/* Header — Overseerr-style: title left, big search below */}
       <header className="pt-2">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
@@ -189,11 +189,11 @@ export default async function MoviesPage() {
               // to rank" and "Recently on Plex"). Desktop uses the grid's
               // own gap-10 and zeros out space-y so stacking rules don't
               // double up.
-              "space-y-12 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
+              "space-y-8 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
             : ""
         }
       >
-        <div className="space-y-12 min-w-0">
+        <div className="space-y-8 min-w-0">
 
       {/* Watchlist — the Overseerr "Continue" row */}
       {recentWatchlist.length > 0 && (
