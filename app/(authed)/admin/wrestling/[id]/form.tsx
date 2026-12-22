@@ -284,7 +284,16 @@ export default function EditEventForm({
         </button>
       </fieldset>
 
-      <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-bg-raised/95 p-4 ring-1 ring-border backdrop-blur shadow-pop">
+      {/* Sticky save bar. On mobile: stack the status line above the
+          buttons so neither gets squashed in a 375px row, and lift above
+          the fixed bottom nav. On desktop: single row, hugging the
+          viewport edge. */}
+      <div
+        className="sticky bottom-20 sm:bottom-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl bg-bg-raised/95 p-3 sm:p-4 ring-1 ring-border backdrop-blur shadow-pop"
+        style={{
+          marginBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
+      >
         <div className="text-sm">
           {error ? (
             <span className="text-danger">{error}</span>
@@ -296,7 +305,7 @@ export default function EditEventForm({
             <span className="text-fg-subtle">Up to date.</span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleDelete}
@@ -309,10 +318,13 @@ export default function EditEventForm({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-5 py-2.5 text-sm font-medium text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-4 sm:px-5 py-2.5 text-sm font-medium text-white hover:bg-wrestling-ink disabled:opacity-50 transition-colors"
           >
             <Save className="w-4 h-4" />
-            {isPending ? "Saving…" : "Save changes"}
+            <span className="sm:hidden">{isPending ? "Saving…" : "Save"}</span>
+            <span className="hidden sm:inline">
+              {isPending ? "Saving…" : "Save changes"}
+            </span>
           </button>
         </div>
       </div>

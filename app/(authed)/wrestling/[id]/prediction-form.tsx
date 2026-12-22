@@ -78,7 +78,16 @@ export default function PredictionForm({
       </ol>
 
       {!locked && (
-        <div className="sticky bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-bg-raised/95 p-4 ring-1 ring-border backdrop-blur shadow-pop">
+        // bottom-20 on mobile clears the h-14 fixed bottom nav + a little
+        // breathing room; bottom-4 on desktop keeps it close to the viewport
+        // edge where there is no bottom nav. safe-area-inset-bottom pushes
+        // it above the iOS home indicator.
+        <div
+          className="sticky bottom-20 sm:bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-bg-raised/95 p-4 ring-1 ring-border backdrop-blur shadow-pop"
+          style={{
+            marginBottom: "env(safe-area-inset-bottom, 0px)",
+          }}
+        >
           <div className="text-sm">
             {error ? (
               <span className="text-danger">{error}</span>
