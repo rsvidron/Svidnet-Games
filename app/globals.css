@@ -6,9 +6,53 @@
   html,
   body {
     height: 100%;
+    /* Belt-and-suspenders: the viewport meta already blocks pinch-zoom,
+       but iOS can still rubber-band horizontally if any child overflows.
+       Cap width at the viewport so a stray wide element doesn't make
+       the whole page pannable sideways. */
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
   }
   body {
     @apply bg-bg text-fg antialiased font-sans;
+    /* Keep it feeling like an app on touch: no blue tap flash, no
+       long-press callout menu, no text selection on UI chrome. Form
+       inputs still allow selection because they override this. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    /* Stop iOS from auto-zooming into inputs smaller than 16px. The
+       zoom-into-field was the other half of the "it's a webpage" feel. */
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Restore selection inside anything the user is meant to read, type
+     into or copy from. */
+  input,
+  textarea,
+  [contenteditable],
+  p,
+  li,
+  h1, h2, h3, h4, h5, h6,
+  pre,
+  code {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  /* iOS auto-zooms into focused inputs whose font-size is < 16px.
+     Font 16px on every editable field kills that. */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    input,
+    textarea,
+    select {
+      font-size: inherit;
+    }
   }
   *:focus-visible {
     @apply outline-none ring-2 ring-accent/70 ring-offset-2 ring-offset-bg;
