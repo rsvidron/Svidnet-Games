@@ -8,7 +8,11 @@ import {
 } from "@/lib/overseerr";
 import { tmdbGetTitleLite, type TmdbTitleLite } from "@/lib/tmdb";
 
-const LIMIT = 6;
+// Pulls both sections at this size. Mobile swipes through them
+// horizontally, desktop stacks them in the sidebar and the page
+// scrolls to reveal — more content either way without crowding the
+// first screen.
+const LIMIT = 20;
 
 export default async function PlexActivity() {
   if (!overseerrConfigured()) return null;
@@ -127,8 +131,11 @@ function Section({
         ))}
       </ul>
 
-      {/* Desktop: vertical list inside the sidebar. */}
-      <ul className="hidden lg:block divide-y divide-border -mx-2">
+      {/* Desktop: vertical list inside the sidebar. Cap the visible
+          height and scroll internally so a long list doesn't make the
+          sidebar tower over the main column — the user scrolls inside
+          the section, the page stays balanced. */}
+      <ul className="hidden lg:block divide-y divide-border -mx-2 max-h-[28rem] overflow-y-auto">
         {items.map((row) => (
           <li key={`${row.mediaType}:${row.tmdbId}`}>
             <Link
