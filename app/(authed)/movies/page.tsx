@@ -389,13 +389,14 @@ function PosterRow({
   // same cadence as the Plex activity rows (w-20). Desktop grid is
   // unchanged — the compact flag only drives mobile width.
   // -mx-4 extends the scroll area out to the card's inner border so
-  // tiles can still bleed past the right edge as you swipe; px-5 then
-  // insets the first/last tile 4px further than the card's own p-4,
-  // which leaves the first poster sitting a little inside the border
-  // instead of butting right up against it.
+  // tiles can still bleed past the right edge as you swipe; px-4 matches
+  // the card's own p-4, so the first tile sits at the same inset as
+  // the gap between tiles. scroll-pl-4 tells snap to treat that padding
+  // as the snap edge — otherwise snap-start pre-scrolls past it on load
+  // and the first tile ends up flush with the card border.
   return (
     <ul
-      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 pl-7 pr-4 scroll-pl-7 snap-x sm:grid ${
+      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x sm:grid ${
         compact ? "sm:grid-cols-5 lg:grid-cols-8" : "sm:grid-cols-4 lg:grid-cols-6"
       } sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible`}
     >
