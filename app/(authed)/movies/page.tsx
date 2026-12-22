@@ -176,10 +176,15 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
+      {/* Grid activates only at lg so mobile stays a plain block.
+          Under `grid`, a 1fr implicit column sizes to its grid item's
+          min-content, and a horizontal scroll row has very wide
+          min-content — which was forcing the whole page to ~700px
+          on a 375px phone no matter what `min-w-0` said. */}
       <div
         className={
           canSeePlexActivity
-            ? "grid gap-10 lg:grid-cols-[1fr_280px] items-start"
+            ? "lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
             : ""
         }
       >
