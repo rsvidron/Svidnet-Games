@@ -92,22 +92,28 @@ export default function AddToListPicker({
         : `In ${inCount} lists`;
 
   return (
-    <div className="card p-4">
+    <div className="card p-4 space-y-3">
+      <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
+        Lists
+      </div>
       <details
         ref={detailsRef}
         open={open}
         onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
       >
-        <summary className="flex items-center justify-between cursor-pointer list-none">
-          <span className="inline-flex items-center gap-2 text-sm">
-            <ListPlus className="w-4 h-4 text-accent" />
-            <span className="font-semibold">{summary}</span>
+        <summary className="list-none">
+          <span
+            className="btn-primary w-full cursor-pointer"
+            aria-expanded={open}
+          >
+            <ListPlus className="w-4 h-4" />
+            {summary}
+            <ChevronDown
+              className={`w-4 h-4 ml-auto transition-transform ${
+                open ? "rotate-180" : ""
+              }`}
+            />
           </span>
-          <ChevronDown
-            className={`w-4 h-4 text-fg-muted transition-transform ${
-              open ? "rotate-180" : ""
-            }`}
-          />
         </summary>
 
         <div className="mt-3 space-y-1">

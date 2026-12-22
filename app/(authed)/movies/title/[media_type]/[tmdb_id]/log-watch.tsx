@@ -124,17 +124,22 @@ export default function LogWatch({ titleMeta }: { titleMeta: TitleMeta }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          reset();
-          setOpen(true);
-        }}
-        className="btn-secondary w-full justify-start text-sm"
-      >
-        <CalendarCheck className="w-4 h-4" />
-        Log a watch
-      </button>
+      <div className="card p-4 space-y-3">
+        <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
+          Watched
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            reset();
+            setOpen(true);
+          }}
+          className="btn-primary w-full"
+        >
+          <CalendarCheck className="w-4 h-4" />
+          Log a watch
+        </button>
+      </div>
 
       {open && (
         <div
