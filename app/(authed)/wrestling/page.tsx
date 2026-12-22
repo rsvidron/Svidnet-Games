@@ -79,7 +79,7 @@ export default async function WrestlingPage() {
         {upcoming.length === 0 ? (
           <EmptyState message="No upcoming events yet." />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {upcoming.map((event) => (
               <EventCard key={event.id} event={event} />
             ))}
@@ -90,7 +90,7 @@ export default async function WrestlingPage() {
       {past.length > 0 && (
         <section>
           <SectionHeading count={past.length}>Past</SectionHeading>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {past.map((event) => (
               <EventCard key={event.id} event={event} variant="past" />
             ))}
@@ -130,56 +130,47 @@ function EventCard({
   return (
     <Link
       href={`/wrestling/${event.slug}`}
-      className={`group relative block rounded-2xl overflow-hidden ring-1 ring-border bg-bg-raised hover:ring-border-strong shadow-card transition-all hover:-translate-y-0.5 ${
-        dimmed ? "opacity-85 hover:opacity-100" : ""
+      className={`group relative block rounded-xl overflow-hidden ring-1 ring-border bg-bg-raised hover:ring-border-strong shadow-card transition-all hover:-translate-y-0.5 ${
+        dimmed ? "opacity-90 hover:opacity-100" : ""
       }`}
     >
-      {/* Poster */}
-      <div className="relative aspect-[21/9] bg-poster-fallback overflow-hidden">
+      {/* Portrait poster — fills the whole tile. Everything else floats
+          on top of it so the key art stays the hero. */}
+      <div className="relative aspect-[2/3] bg-poster-fallback overflow-hidden">
         {event.image_url && (
           <Image
             src={event.image_url}
-            alt=""
+            alt={event.title}
             fill
-            sizes="(min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
             className="object-cover"
             unoptimized
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-        <div className="absolute inset-0 flex flex-col justify-end p-5">
-          <div className="text-xl sm:text-2xl font-semibold text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+        {/* Gradient footer so the title reads on any poster art. */}
+        <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black via-black/60 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 p-3">
+          <div className="text-sm sm:text-base font-semibold text-white leading-tight line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {event.title}
           </div>
+          {event.event_date && (
+            <div className="text-[11px] text-white/70 mt-0.5 flex items-center gap-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
+              <CalendarDays className="w-3 h-3" />
+              <FormattedDateTime iso={event.event_date} dateStyle="medium" />
+            </div>
+          )}
         </div>
         {event.is_graded && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-gold/95 text-black px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+          <div className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-gold/95 text-black px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
             <Trophy className="w-3 h-3" />
             Graded
           </div>
         )}
         {locked && !event.is_graded && (
-          <div className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-bg/80 text-white ring-1 ring-white/20 backdrop-blur px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+          <div className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-bg/80 text-white ring-1 ring-white/20 backdrop-blur px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
             <Lock className="w-3 h-3" />
             Locked
           </div>
-        )}
-      </div>
-
-      {/* Meta */}
-      <div className="p-4">
-        <div className="flex items-center gap-4 text-xs text-fg-muted">
-          {event.event_date && (
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="w-3.5 h-3.5" />
-              <FormattedDateTime iso={event.event_date} dateStyle="medium" />
-            </span>
-          )}
-        </div>
-        {event.description && (
-          <p className="text-fg-muted text-sm mt-2 line-clamp-2">
-            {event.description}
-          </p>
         )}
       </div>
     </Link>
