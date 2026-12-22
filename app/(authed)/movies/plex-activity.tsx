@@ -91,7 +91,7 @@ function Section({
           escape the card padding so posters can scroll off-screen; px-4
           and the trailing pr-4 keep the first and last items from being
           clipped by the card edges. */}
-      <ul className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4 snap-x lg:hidden">
+      <ul className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-5 snap-x lg:hidden">
         {items.map((row) => (
           <li
             key={`${row.mediaType}:${row.tmdbId}`}
