@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CalendarDays, Lock, Trophy, Plus } from "lucide-react";
+import { CalendarDays, Lock, Trophy, Plus, BarChart3 } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -54,15 +54,24 @@ export default async function WrestlingPage() {
             Pick every match before the bell. Score at the end of the night.
           </p>
         </div>
-        {isAdmin && (
+        <div className="flex items-center gap-2">
           <Link
-            href="/admin/wrestling/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-4 py-2 text-sm font-medium text-white hover:bg-wrestling-ink transition-colors shadow-pop"
+            href="/wrestling/analytics"
+            className="inline-flex items-center gap-2 rounded-lg bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-2 text-sm font-medium text-fg-muted hover:text-fg transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            New event
+            <BarChart3 className="w-4 h-4" />
+            Analytics
           </Link>
-        )}
+          {isAdmin && (
+            <Link
+              href="/admin/wrestling/new"
+              className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-4 py-2 text-sm font-medium text-white hover:bg-wrestling-ink transition-colors shadow-pop"
+            >
+              <Plus className="w-4 h-4" />
+              New event
+            </Link>
+          )}
+        </div>
       </header>
 
       <section>
