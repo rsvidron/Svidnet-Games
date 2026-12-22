@@ -32,7 +32,7 @@ export default async function PlexActivity() {
   if (addedFull.length === 0 && requestedFull.length === 0) return null;
 
   return (
-    <aside className="space-y-6">
+    <aside className="space-y-12 lg:space-y-6">
       {addedFull.length > 0 && (
         <Section
           title="Recently on Plex"
