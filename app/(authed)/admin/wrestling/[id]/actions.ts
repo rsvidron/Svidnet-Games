@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendEventReadyEmail } from "@/lib/email";
 
 const AnswerValueSchema = z.union([
   z.string(),
@@ -277,6 +279,159 @@ export async function gradeEvent(eventId: string): Promise<GradeResult> {
     scored_questions: gradedQuestions.length,
     total_points: maxScore,
   };
+}
+
+export type NotifyResult =
+  | {
+      ok: true;
+      sent: number;
+      failed: number;
+      skipped: number;
+      resend: boolean;
+    }
+  | { ok: false; error: string };
+
+export async function notifyEventReady(
+  eventId: string,
+  options?: { resend?: boolean }
+): Promise<NotifyResult> {
+  const { user, isAdmin } = await assertAdmin();
+  if (!user) return { ok: false, error: "Not signed in." };
+  if (!isAdmin) return { ok: false, error: "Admin only." };
+
+  // Pull the event through the user client so RLS guards + the normal
+  // not-found behavior still apply.
+  const supabase = await createClient();
+  const { data: event, error: evErr } = await supabase
+    .from("wrestling_events")
+    .select("id, slug, title, description, image_url, event_date, notified_at")
+    .eq("id", eventId)
+    .single();
+  if (evErr || !event) {
+    return { ok: false, error: `Event not found: ${evErr?.message ?? ""}` };
+  }
+
+  // Opening the floodgates a second time needs an explicit resend
+  // flag, so the admin button can't accidentally spam the group.
+  const isResend = !!options?.resend;
+  if (event.notified_at && !isResend) {
+    return {
+      ok: false,
+      error: "Already sent. Use the Resend option to send again.",
+    };
+  }
+
+  // Reading auth.users and skipping RLS for the audit insert both
+  // require the service-role client.
+  const admin = createAdminClient();
+
+  // Opted-in recipients. Guests have no profile row, so they're
+  // naturally excluded.
+  const { data: profiles, error: pErr } = await admin
+    .from("profiles")
+    .select("id, display_name, wrestling_email_opt_in")
+    .eq("wrestling_email_opt_in", true);
+  if (pErr) {
+    return { ok: false, error: `Failed to load profiles: ${pErr.message}` };
+  }
+  const profileIds = (profiles ?? []).map((p) => p.id);
+  if (profileIds.length === 0) {
+    // Still mark notified_at so the admin knows the button was pressed.
+    await admin
+      .from("wrestling_events")
+      .update({ notified_at: new Date().toISOString() })
+      .eq("id", eventId);
+    return { ok: true, sent: 0, failed: 0, skipped: 0, resend: isResend };
+  }
+
+  // Emails live on auth.users and are off-limits to RLS clients.
+  // Pull them in a single admin.listUsers() so we don't do N calls;
+  // Supabase caps this at 1000 per page which is fine for this user
+  // group. If it ever matters, we page.
+  const { data: authList, error: aErr } =
+    await admin.auth.admin.listUsers({ perPage: 1000 });
+  if (aErr) {
+    return { ok: false, error: `Failed to load emails: ${aErr.message}` };
+  }
+  const emailByUserId = new Map<string, string>();
+  for (const u of authList?.users ?? []) {
+    if (u.email) emailByUserId.set(u.id, u.email);
+  }
+
+  // When resending, skip anyone who already has a successful row —
+  // retry only the ones that failed or were skipped. For a first send
+  // the set is empty so everyone opted-in gets one.
+  const { data: priorRows } = await admin
+    .from("wrestling_event_notifications")
+    .select("user_id, status")
+    .eq("event_id", eventId);
+  const priorOkByUserId = new Set(
+    (priorRows ?? [])
+      .filter((r) => r.status === "sent")
+      .map((r) => r.user_id)
+  );
+
+  let sent = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const p of profiles ?? []) {
+    if (priorOkByUserId.has(p.id)) continue;
+    const email = emailByUserId.get(p.id);
+    if (!email) {
+      await admin.from("wrestling_event_notifications").upsert(
+        {
+          event_id: eventId,
+          user_id: p.id,
+          recipient_email: "(missing)",
+          status: "skipped",
+          error_message: "No email on auth.users row",
+        },
+        { onConflict: "event_id,user_id" }
+      );
+      skipped += 1;
+      continue;
+    }
+    const result = await sendEventReadyEmail({
+      to: email,
+      recipientName: p.display_name,
+      eventTitle: event.title,
+      eventSlug: event.slug,
+      eventDateIso: event.event_date,
+      posterUrl: event.image_url,
+      description: event.description,
+    });
+    await admin.from("wrestling_event_notifications").upsert(
+      {
+        event_id: eventId,
+        user_id: p.id,
+        recipient_email: email,
+        status: result.status,
+        provider_message_id:
+          result.status === "sent" ? result.providerMessageId : null,
+        error_message:
+          result.status === "failed"
+            ? result.error
+            : result.status === "skipped"
+              ? result.reason
+              : null,
+        sent_at: new Date().toISOString(),
+      },
+      { onConflict: "event_id,user_id" }
+    );
+    if (result.status === "sent") sent += 1;
+    else if (result.status === "failed") failed += 1;
+    else skipped += 1;
+  }
+
+  await admin
+    .from("wrestling_events")
+    .update({ notified_at: new Date().toISOString() })
+    .eq("id", eventId);
+
+  revalidatePath(`/admin/wrestling/${eventId}`);
+  revalidatePath(`/wrestling/${event.slug}`);
+
+  return { ok: true, sent, failed, skipped, resend: isResend };
 }
 
 function compareAnswers(

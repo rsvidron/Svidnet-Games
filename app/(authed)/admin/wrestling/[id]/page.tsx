@@ -7,6 +7,7 @@ import EditEventForm, {
   type QuestionDraft,
 } from "./form";
 import GradingPanel from "./grading-panel";
+import NotifyPanel from "./notify-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function AdminEventPage({
   const { data: event } = await supabase
     .from("wrestling_events")
     .select(
-      "id, slug, title, description, image_url, event_date, lock_at, is_graded"
+      "id, slug, title, description, image_url, event_date, lock_at, is_graded, notified_at"
     )
     .eq("id", id)
     .single();
@@ -104,6 +105,11 @@ export default async function AdminEventPage({
           </p>
         )}
       </header>
+
+      <NotifyPanel
+        eventId={event.id}
+        notifiedAtIso={event.notified_at}
+      />
 
       <GradingPanel
         eventId={event.id}

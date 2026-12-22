@@ -110,6 +110,21 @@ export async function updateProfile(
   };
 }
 
+export async function setWrestlingEmailOptIn(
+  optIn: boolean
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await getUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ wrestling_email_opt_in: optIn })
+    .eq("id", user.id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
 function pickExtension(mime: string, fallbackName: string): string {
   switch (mime) {
     case "image/jpeg":

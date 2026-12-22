@@ -6,6 +6,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import PredictionForm, { type FormQuestion } from "./prediction-form";
 import ReactionBar from "./reactions";
 import Comments, { type Comment } from "./comments";
+import CopyLink from "./copy-link";
 import { REACTION_EMOJIS } from "./constants";
 import FormattedDateTime from "@/app/_components/FormattedDateTime";
 
@@ -41,7 +42,7 @@ export default async function EventDetailPage({
   const { data: event } = await supabase
     .from("wrestling_events")
     .select(
-      "id, title, description, image_url, event_date, lock_at, is_graded"
+      "id, slug, title, description, image_url, event_date, lock_at, is_graded"
     )
     .eq(isUuid ? "id" : "slug", idOrSlug)
     .maybeSingle();
@@ -313,6 +314,7 @@ export default async function EventDetailPage({
         locked={locked}
         isGraded={event.is_graded}
         description={event.description}
+        slug={event.slug}
       />
 
       <ReactionBar
@@ -390,6 +392,7 @@ function PosterHero({
   locked,
   isGraded,
   description,
+  slug,
 }: {
   title: string;
   imageUrl: string | null;
@@ -398,9 +401,13 @@ function PosterHero({
   locked: boolean;
   isGraded: boolean;
   description: string | null;
+  slug: string;
 }) {
   return (
     <section className="relative overflow-hidden rounded-2xl ring-1 ring-border bg-poster-fallback shadow-card">
+      <div className="absolute top-3 right-3 z-10">
+        <CopyLink slug={slug} />
+      </div>
       <div className="relative aspect-[16/9] sm:aspect-[21/9]">
         {imageUrl && (
           <Image
