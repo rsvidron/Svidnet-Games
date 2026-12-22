@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Film, Tv, Globe, Plus, ArrowRight } from "lucide-react";
+import { Film, Tv, Globe, Plus, ArrowRight, CalendarCheck } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import TitleSearch from "./title-search";
@@ -160,6 +160,19 @@ export default async function MoviesPage() {
     canSeePlexActivity = !!(perm?.can_request_plex || perm?.can_manual_search);
   }
 
+  // Pending companion invites — the small red-dot driver on the Watch
+  // log chip. Head-only count so we don't pull the rows we'll never
+  // show here.
+  let pendingInviteCount = 0;
+  if (user) {
+    const { count } = await supabase
+      .from("watch_event_companions")
+      .select("event_id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("status", "pending");
+    pendingInviteCount = count ?? 0;
+  }
+
   return (
     <div className="space-y-8">
       {/* Header — Overseerr-style: title left, big search below */}
@@ -175,6 +188,26 @@ export default async function MoviesPage() {
       <section>
         <TitleSearch />
       </section>
+
+      {/* Quick chips under the search: Watch log with a pending-invite dot
+          (mobile visibility matters; on desktop a sidebar card would
+          duplicate what the chip shows). */}
+      {user && (
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/movies/watches"
+            className="relative inline-flex items-center gap-1.5 rounded-full bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
+          >
+            <CalendarCheck className="w-3.5 h-3.5" />
+            Watch log
+            {pendingInviteCount > 0 && (
+              <span className="ml-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full bg-accent text-white text-[10px] font-semibold">
+                {pendingInviteCount}
+              </span>
+            )}
+          </Link>
+        </div>
+      )}
 
       {/* Grid activates only at lg so mobile stays a plain block.
           Under `grid`, a 1fr implicit column sizes to its grid item's
