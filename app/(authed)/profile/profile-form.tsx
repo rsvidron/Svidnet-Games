@@ -110,7 +110,11 @@ export default function ProfileForm({
         </div>
       )}
 
-      <button type="submit" disabled={pending} className="btn-primary">
+      <button
+        type="submit"
+        disabled={pending}
+        className="btn-primary w-full sm:w-auto py-3 sm:py-2"
+      >
         {pending ? "Saving..." : "Save profile"}
       </button>
     </form>

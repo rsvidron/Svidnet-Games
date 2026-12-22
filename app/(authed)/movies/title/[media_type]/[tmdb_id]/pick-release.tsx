@@ -85,16 +85,16 @@ export default function PickRelease({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/70 flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto"
           onClick={() => setOpen(false)}
         >
           <div
-            className="relative w-full max-w-3xl rounded-2xl bg-bg-raised ring-1 ring-border shadow-pop my-8"
+            className="relative w-full max-w-3xl rounded-2xl bg-bg-raised ring-1 ring-border shadow-pop my-4 sm:my-8"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-3 p-4 border-b border-border">
-              <div>
+              <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold">Pick a release</div>
                 <div className="text-xs text-fg-muted mt-0.5">
                   {result && result.ok && result.service === "sonarr" && (
@@ -108,7 +108,7 @@ export default function PickRelease({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-fg-muted hover:text-fg p-1 transition-colors"
+                className="shrink-0 text-fg-muted hover:text-fg p-2 -m-1 rounded-lg hover:bg-bg-hover transition-colors"
                 aria-label="Close"
               >
                 <X className="w-5 h-5" />
