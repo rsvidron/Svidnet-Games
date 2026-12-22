@@ -196,6 +196,7 @@ export default async function MoviesPage() {
           title="Your watchlist"
           count={libraryCounts.watchlist}
           cta={{ href: "/movies/library", label: "View library" }}
+          card
         >
           <PosterRow>
             {recentWatchlist.map((r) => (
@@ -282,6 +283,7 @@ export default async function MoviesPage() {
       <SectionRow
         title="Collections to rank"
         count={activeCollections.length}
+        card
       >
         {activeCollections.length === 0 ? (
           <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
@@ -320,19 +322,33 @@ function SectionRow({
   count,
   cta,
   children,
+  card,
 }: {
   title: string;
   count?: number;
   cta?: { href: string; label: string; primary?: boolean };
   children: React.ReactNode;
+  /**
+   * Wrap the section in the same `card p-4` container used by the Plex
+   * activity sidebar so sibling panels read as the same component. The
+   * horizontal scroll rows inside already use `-mx-4 px-4` to escape
+   * parent padding, so they continue to bleed edge-to-edge of the card.
+   */
+  card?: boolean;
 }) {
   return (
-    <section>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold tracking-tight">
+    <section className={card ? "card p-4" : ""}>
+      <div className={`flex items-center justify-between ${card ? "mb-3" : "mb-4"}`}>
+        <h2
+          className={
+            card
+              ? "text-sm font-semibold tracking-tight"
+              : "text-lg font-semibold tracking-tight"
+          }
+        >
           {title}
           {typeof count === "number" && count > 0 && (
-            <span className="text-fg-muted font-normal ml-2 text-sm">
+            <span className="text-fg-muted font-normal ml-2 text-xs">
               {count}
             </span>
           )}
@@ -343,7 +359,7 @@ function SectionRow({
             className={
               cta.primary
                 ? "btn-primary text-xs px-3 py-1.5"
-                : "inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
+                : "inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg"
             }
           >
             {cta.primary && <Plus className="w-3.5 h-3.5" />}
