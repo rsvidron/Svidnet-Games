@@ -22,7 +22,15 @@ type EventRow = {
   id: string;
   title: string;
   slug: string;
+  event_date: string | null;
 };
+
+// "all" means every graded event; a number is a single calendar year.
+// Year comes from event_date, not the title, so a 2027 event titled
+// "Royal Rumble 2026" would still slot under 2027.
+type YearFilter = "all" | number;
+
+const ALL_TIME = "all" as const;
 
 // Aggregated row keyed by either the real user id (prefixed "u:") or the
 // lowercased guest name (prefixed "g:"). Keeping the two spaces distinct
@@ -41,7 +49,11 @@ type AggregatedRow = {
   best_single_event: string;
 };
 
-export default async function WrestlingAnalyticsPage() {
+export default async function WrestlingAnalyticsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ year?: string }>;
+}) {
   const supabase = await createClient();
 
   // Pull every graded submission + the events table once. Analytics
@@ -49,7 +61,7 @@ export default async function WrestlingAnalyticsPage() {
   const [{ data: events }, { data: submissions }] = await Promise.all([
     supabase
       .from("wrestling_events")
-      .select("id, title, slug")
+      .select("id, title, slug, event_date")
       .eq("is_graded", true),
     supabase
       .from("wrestling_submissions")
@@ -60,9 +72,38 @@ export default async function WrestlingAnalyticsPage() {
   const subs: SubmissionRow[] = submissions ?? [];
   const eventById = new Map(eventList.map((e) => [e.id, e]));
 
-  // Only keep submissions that belong to a graded event (RLS already
-  // allows this but the join is cheap and keeps the math honest).
-  const gradedSubs = subs.filter((s) => eventById.has(s.event_id));
+  // Discover which years actually have graded events so the tabs only
+  // show years with data. An event with a null event_date drops to a
+  // separate "Undated" bucket — ok because the import always sets one,
+  // but the UI handles the missing case rather than crashing.
+  const yearSet = new Set<number>();
+  for (const e of eventList) {
+    if (e.event_date) yearSet.add(new Date(e.event_date).getFullYear());
+  }
+  const years = Array.from(yearSet).sort((a, b) => b - a);
+
+  // Default: the most recent year with data. "all" explicitly chosen
+  // via ?year=all. A bad value falls back to the default.
+  const sp = await searchParams;
+  const rawYear = sp.year;
+  let activeYear: YearFilter;
+  if (rawYear === ALL_TIME) {
+    activeYear = ALL_TIME;
+  } else if (rawYear && /^\d{4}$/.test(rawYear) && yearSet.has(Number(rawYear))) {
+    activeYear = Number(rawYear);
+  } else {
+    activeYear = years[0] ?? ALL_TIME;
+  }
+
+  // Only keep submissions that belong to a graded event AND match the
+  // selected year (RLS already filters visibility; this is scoping).
+  const gradedSubs = subs.filter((s) => {
+    const event = eventById.get(s.event_id);
+    if (!event) return false;
+    if (activeYear === ALL_TIME) return true;
+    if (!event.event_date) return false;
+    return new Date(event.event_date).getFullYear() === activeYear;
+  });
 
   // Resolve display names for the real users mixed into the set.
   const userIds = Array.from(
@@ -164,14 +205,44 @@ export default async function WrestlingAnalyticsPage() {
         All events
       </Link>
 
-      <header className="pt-2">
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-          All-time analytics
-        </h1>
-        <p className="text-fg-muted mt-1 text-sm">
-          Every graded event stacked up. Guests count — they&apos;ll merge
-          onto a real account once an admin remaps them.
-        </p>
+      <header className="pt-2 space-y-4">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+            Analytics
+          </h1>
+          <p className="text-fg-muted mt-1 text-sm">
+            {activeYear === ALL_TIME
+              ? "Every graded event stacked up. "
+              : `Graded events from ${activeYear}. `}
+            Guests count — they&apos;ll merge onto a real account once an
+            admin remaps them.
+          </p>
+        </div>
+
+        {/* Year tabs — only shown when there's more than one year of
+            data, otherwise the tab row is noise. */}
+        {years.length > 1 && (
+          <div
+            className="inline-flex rounded-lg bg-bg-raised ring-1 ring-border p-1 text-sm flex-wrap"
+            role="tablist"
+          >
+            {years.map((y) => (
+              <YearTab
+                key={y}
+                href={`/wrestling/analytics?year=${y}`}
+                active={activeYear === y}
+              >
+                {y}
+              </YearTab>
+            ))}
+            <YearTab
+              href="/wrestling/analytics?year=all"
+              active={activeYear === ALL_TIME}
+            >
+              All-time
+            </YearTab>
+          </div>
+        )}
       </header>
 
       {rows.length === 0 ? (
@@ -181,7 +252,11 @@ export default async function WrestlingAnalyticsPage() {
           {/* Highlight cards — four quick angles on the dataset */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <HighlightCard
-              label="Picker of the year"
+              label={
+                activeYear === ALL_TIME
+                  ? "All-time picker"
+                  : `Picker of ${activeYear}`
+              }
               icon={<Trophy className="w-4 h-4" />}
               primary={mvp.display_name}
               secondary={`${mvp.total_score} / ${mvp.total_max} across ${mvp.events} event${mvp.events === 1 ? "" : "s"}`}
@@ -224,7 +299,9 @@ export default async function WrestlingAnalyticsPage() {
           <section>
             <h2 className="text-lg font-semibold tracking-tight mb-4 flex items-center gap-2">
               <span className="inline-block w-1 h-5 bg-wrestling rounded-full" />
-              All-time leaderboard
+              {activeYear === ALL_TIME
+                ? "All-time leaderboard"
+                : `${activeYear} leaderboard`}
               <span className="text-fg-muted font-normal ml-2 text-sm">
                 {rows.length}
               </span>
@@ -430,8 +507,32 @@ function EmptyState() {
   return (
     <div className="card p-10 text-center">
       <p className="text-fg-muted">
-        Nothing to crunch yet — no graded events in the system.
+        Nothing to crunch yet — no graded events in this view.
       </p>
     </div>
+  );
+}
+
+function YearTab({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+        active
+          ? "bg-wrestling text-white shadow-sm"
+          : "text-fg-muted hover:text-fg"
+      }`}
+      aria-current={active ? "page" : undefined}
+    >
+      {children}
+    </Link>
   );
 }
