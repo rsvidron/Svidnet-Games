@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Save, Trash2, Plus, Search, Star } from "lucide-react";
 import type { TmdbResult } from "@/lib/tmdb";
+import Spinner from "@/components/spinner";
 import {
   updateCollection,
   deleteCollection,
@@ -325,9 +326,16 @@ export default function CollectionEditor({
           <button
             type="submit"
             disabled={pending || !query.trim()}
-            className="btn-primary text-sm"
+            className="btn-primary text-sm min-w-[5.5rem]"
           >
-            Search
+            {pending ? (
+              <>
+                <Spinner size="sm" />
+                Searching
+              </>
+            ) : (
+              "Search"
+            )}
           </button>
         </form>
 

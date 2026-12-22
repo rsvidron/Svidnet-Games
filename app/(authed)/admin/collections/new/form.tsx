@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Search, Sparkles, Plus } from "lucide-react";
+import Spinner from "@/components/spinner";
 import {
   searchCollections,
   createCollectionFromTmdb,
@@ -116,9 +117,16 @@ export default function NewCollectionForm() {
             <button
               type="submit"
               disabled={pending || !query.trim()}
-              className="btn-primary text-sm"
+              className="btn-primary text-sm min-w-[5.5rem]"
             >
-              {pending ? "…" : "Search"}
+              {pending ? (
+                <>
+                  <Spinner size="sm" />
+                  Searching
+                </>
+              ) : (
+                "Search"
+              )}
             </button>
           </form>
 

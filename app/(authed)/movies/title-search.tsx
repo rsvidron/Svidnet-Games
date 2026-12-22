@@ -7,6 +7,7 @@ import { searchAll } from "./actions";
 import type { TmdbMultiResult } from "@/lib/tmdb";
 import type { MediaStatus } from "@/lib/overseerr";
 import PlexBadge from "@/components/plex-badge";
+import Spinner from "@/components/spinner";
 
 export default function TitleSearch() {
   const [query, setQuery] = useState("");
@@ -86,7 +87,14 @@ export default function TitleSearch() {
           placeholder="Search movies, shows, actors, directors…"
           className="w-full rounded-xl bg-bg-raised px-4 py-3.5 pl-12 pr-10 ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-accent placeholder:text-fg-subtle text-base"
         />
-        {query && (
+        {pending ? (
+          <div
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted"
+            aria-hidden
+          >
+            <Spinner size="sm" />
+          </div>
+        ) : query ? (
           <button
             type="button"
             onClick={() => {
@@ -98,13 +106,16 @@ export default function TitleSearch() {
           >
             <X className="w-4 h-4" />
           </button>
-        )}
+        ) : null}
       </div>
 
       {showDropdown && (
         <div className="absolute z-20 mt-2 w-full rounded-xl bg-bg-raised ring-1 ring-border shadow-card overflow-hidden">
           {pending && results.length === 0 && (
-            <div className="p-4 text-sm text-fg-muted">Searching…</div>
+            <div className="p-4 text-sm text-fg-muted flex items-center gap-2">
+              <Spinner size="sm" />
+              Searching TMDB…
+            </div>
           )}
           {error && (
             <div className="p-4 text-sm text-wrestling">{error}</div>

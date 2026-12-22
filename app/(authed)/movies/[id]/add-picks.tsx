@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Plus } from "lucide-react";
 import type { TmdbResult } from "@/lib/tmdb";
+import Spinner from "@/components/spinner";
 import { searchTmdb, addItem } from "./actions";
 
 export default function AddPicks({
@@ -68,9 +69,16 @@ export default function AddPicks({
         <button
           type="submit"
           disabled={pending || !query.trim()}
-          className="btn-primary text-sm"
+          className="btn-primary text-sm min-w-[5.5rem]"
         >
-          Search
+          {pending ? (
+            <>
+              <Spinner size="sm" />
+              Searching
+            </>
+          ) : (
+            "Search"
+          )}
         </button>
       </form>
 

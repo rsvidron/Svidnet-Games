@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import type { TmdbPersonResult } from "@/lib/tmdb";
+import Spinner from "@/components/spinner";
 import { searchPeople } from "./actions";
 
 export default function PeopleSearchForm() {
@@ -45,9 +46,16 @@ export default function PeopleSearchForm() {
         <button
           type="submit"
           disabled={pending || !query.trim()}
-          className="btn-primary text-sm"
+          className="btn-primary text-sm min-w-[5.5rem]"
         >
-          Search
+          {pending ? (
+            <>
+              <Spinner size="sm" />
+              Searching
+            </>
+          ) : (
+            "Search"
+          )}
         </button>
       </form>
 
