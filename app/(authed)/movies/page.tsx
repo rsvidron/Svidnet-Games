@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Film, Tv, Globe, Plus, ArrowRight, CalendarCheck } from "lucide-react";
+import { Film, Tv, Globe, Plus, ArrowRight } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getMediaStatuses, type MediaStatus } from "@/lib/overseerr";
 import TitleSearch from "./title-search";
@@ -160,9 +160,8 @@ export default async function MoviesPage() {
     canSeePlexActivity = !!(perm?.can_request_plex || perm?.can_manual_search);
   }
 
-  // Pending companion invites — the small red-dot driver on the Watch
-  // log chip. Head-only count so we don't pull the rows we'll never
-  // show here.
+  // Pending companion invites — shown as a small badge on the
+  // Watch log card so it's noticed from the home screen.
   let pendingInviteCount = 0;
   if (user) {
     const { count } = await supabase
@@ -171,6 +170,67 @@ export default async function MoviesPage() {
       .eq("user_id", user.id)
       .eq("status", "pending");
     pendingInviteCount = count ?? 0;
+  }
+
+  // Recent watches — the last 20 events "on my log": my own + any
+  // event I've accepted as a companion. RLS lets us read tagged
+  // events, so we overfetch (own + tagged) and filter accepted
+  // companions client-side — cheap at this scale.
+  type RecentWatch = {
+    id: string;
+    media_type: "movie" | "tv";
+    tmdb_id: number;
+    title: string;
+    poster_path: string | null;
+    watched_on: string;
+    mine: boolean;
+  };
+  const recentWatches: RecentWatch[] = [];
+  let watchYearCount = 0;
+  if (user) {
+    const { data: watchRows } = await supabase
+      .from("watch_events")
+      .select("id, user_id, media_type, tmdb_id, title, poster_path, watched_on")
+      .order("watched_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(60);
+    const rows = watchRows ?? [];
+
+    // For rows I don't own, we need their companion status. Batch
+    // lookup so we don't N+1 — one query, filtered to me.
+    const otherIds = rows.filter((r) => r.user_id !== user.id).map((r) => r.id);
+    const acceptedIds = new Set<string>();
+    if (otherIds.length > 0) {
+      const { data: myCompanions } = await supabase
+        .from("watch_event_companions")
+        .select("event_id, status")
+        .eq("user_id", user.id)
+        .in("event_id", otherIds);
+      for (const c of myCompanions ?? []) {
+        if (c.status === "accepted") acceptedIds.add(c.event_id);
+      }
+    }
+
+    for (const r of rows) {
+      const mine = r.user_id === user.id;
+      if (!mine && !acceptedIds.has(r.id)) continue;
+      recentWatches.push({
+        id: r.id,
+        media_type: r.media_type as "movie" | "tv",
+        tmdb_id: r.tmdb_id,
+        title: r.title,
+        poster_path: r.poster_path,
+        watched_on: r.watched_on,
+        mine,
+      });
+      if (recentWatches.length >= 20) break;
+    }
+
+    // Quick stat: watches this calendar year — surfaces in the card header.
+    const thisYear = new Date().getFullYear().toString();
+    watchYearCount = recentWatches.filter((r) =>
+      r.watched_on.startsWith(thisYear)
+    ).length;
   }
 
   return (
@@ -332,27 +392,61 @@ export default async function MoviesPage() {
         {canSeePlexActivity && <PlexActivity />}
       </div>
 
-      {/* Watch log entry — seek-out feature, so it lives at the very
-          bottom. Still carries a pending-invite badge when applicable
-          so you don't miss a tag someone sent you. */}
-      {user && (
-        <div className="flex flex-wrap gap-2 pt-2">
-          <Link
-            href="/movies/watches"
-            className="relative inline-flex items-center gap-1.5 rounded-full bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-1.5 text-xs text-fg-muted hover:text-fg"
-          >
-            <CalendarCheck className="w-3.5 h-3.5" />
-            Watch log
-            {pendingInviteCount > 0 && (
-              <span className="ml-0.5 inline-flex items-center justify-center min-w-[1.25rem] h-4 px-1 rounded-full bg-accent text-white text-[10px] font-semibold">
-                {pendingInviteCount}
-              </span>
-            )}
-          </Link>
-        </div>
+      {/* Watch log — a proper poster row like the sections above.
+          Tapping a poster goes to the title; tapping the "View log"
+          CTA opens the full log with analytics. Lives at the bottom
+          because it's your own personal data, not Discover material. */}
+      {user && recentWatches.length > 0 && (
+        <SectionRow
+          title="Watch log"
+          count={pendingInviteCount > 0 ? pendingInviteCount : undefined}
+          cta={{
+            href: "/movies/watches",
+            label: watchYearCount > 0 ? `View log · ${watchYearCount} this year` : "View log",
+          }}
+          card
+        >
+          <PosterRow compact>
+            {recentWatches.map((w) => (
+              <PosterTile
+                key={w.id}
+                href={`/movies/title/${w.media_type}/${w.tmdb_id}`}
+                title={w.title}
+                subtitle={formatShort(w.watched_on)}
+                posterPath={w.poster_path}
+                mediaType={w.media_type}
+                compact
+              />
+            ))}
+          </PosterRow>
+        </SectionRow>
+      )}
+
+      {/* If someone has zero watches but pending invites, give them a
+          way to see the invites without a poster row to anchor to. */}
+      {user && recentWatches.length === 0 && pendingInviteCount > 0 && (
+        <SectionRow
+          title="Watch log"
+          count={pendingInviteCount}
+          cta={{ href: "/movies/watches", label: "View log" }}
+          card
+        >
+          <div className="text-sm text-fg-muted">
+            {pendingInviteCount === 1
+              ? "You have 1 pending tag waiting."
+              : `You have ${pendingInviteCount} pending tags waiting.`}
+          </div>
+        </SectionRow>
       )}
     </div>
   );
+}
+
+// Short "Mon 15" or "Jan 15" date shown under the poster tile — no
+// year so the subtitle stays as tight as the other rows'.
+function formatShort(iso: string): string {
+  const d = new Date(iso + "T00:00:00");
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function SectionRow({
