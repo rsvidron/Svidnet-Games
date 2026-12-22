@@ -5,6 +5,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { tmdbGetTitle } from "@/lib/tmdb";
 import TitleReview from "./title-review";
 import AddToListPicker from "./add-to-list";
+import LogWatch from "./log-watch";
 import PlexStatus from "./plex-status";
 
 export const dynamic = "force-dynamic";
@@ -449,6 +450,18 @@ export default async function TitlePage({ params }: { params: Params }) {
                   poster_path: title.poster_path,
                   release_year: title.release_year,
                   overview: title.overview,
+                }}
+              />
+            )}
+
+            {user && (
+              <LogWatch
+                titleMeta={{
+                  tmdb_id: title.tmdb_id,
+                  media_type: title.media_type,
+                  title: title.title,
+                  poster_path: title.poster_path,
+                  release_year: title.release_year,
                 }}
               />
             )}
