@@ -92,7 +92,7 @@ export default function AddToListPicker({
         : `In ${inCount} lists`;
 
   return (
-    <div className="card p-4 space-y-3">
+    <div className="card p-3 sm:p-4 space-y-2 sm:space-y-3">
       <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
         Lists
       </div>
@@ -103,7 +103,7 @@ export default function AddToListPicker({
       >
         <summary className="list-none">
           <span
-            className="btn-primary w-full cursor-pointer"
+            className="btn-primary w-full py-1.5 sm:py-2 text-xs sm:text-sm cursor-pointer"
             aria-expanded={open}
           >
             <ListPlus className="w-4 h-4" />

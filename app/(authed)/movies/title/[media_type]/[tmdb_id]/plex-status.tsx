@@ -64,7 +64,7 @@ export default async function PlexStatus({
     info.requestsCount > 0 && status !== "AVAILABLE" && status !== "PARTIALLY_AVAILABLE";
 
   return (
-    <div className="card p-4 space-y-3">
+    <div className="card p-3 sm:p-4 space-y-2 sm:space-y-3">
       <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
         Plex
       </div>
@@ -88,7 +88,7 @@ export default async function PlexStatus({
           href={info.plexUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-primary w-full"
+          className="btn-primary w-full py-1.5 sm:py-2 text-xs sm:text-sm"
         >
           Open in Plex
         </a>
