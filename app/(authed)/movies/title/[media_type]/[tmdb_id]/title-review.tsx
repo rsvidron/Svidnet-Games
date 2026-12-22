@@ -136,7 +136,7 @@ export default function TitleReview({
 
   if (!review) {
     return (
-      <div className="card p-3 sm:p-4 space-y-2 sm:space-y-3">
+      <div className="card p-4 space-y-3">
         <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
           Your library
         </div>
@@ -144,7 +144,7 @@ export default function TitleReview({
           type="button"
           onClick={handleAdd}
           disabled={pending}
-          className="btn-primary w-full py-1.5 sm:py-2 text-xs sm:text-sm"
+          className="btn-primary w-full"
         >
           <Plus className="w-4 h-4" /> Add to watchlist
         </button>
@@ -154,7 +154,7 @@ export default function TitleReview({
   }
 
   return (
-    <div className="card p-3 sm:p-4 space-y-2 sm:space-y-3">
+    <div className="card p-4 space-y-3">
       <div className="text-xs font-medium uppercase tracking-wider text-fg-muted">
         Your library
       </div>

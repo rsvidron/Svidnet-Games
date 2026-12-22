@@ -7,6 +7,7 @@ import TitleReview from "./title-review";
 import AddToListPicker from "./add-to-list";
 import LogWatch from "./log-watch";
 import PlexStatus from "./plex-status";
+import ActionTabs from "./action-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -426,45 +427,56 @@ export default async function TitlePage({ params }: { params: Params }) {
               canRequest={canRequestPlex}
               canManualSearch={canManualSearch}
             />
-            <TitleReview
-              userSignedIn={!!user}
-              initial={review}
-              categories={categories}
-              titleMeta={{
-                tmdb_id: title.tmdb_id,
-                media_type: title.media_type,
-                title: title.title,
-                poster_path: title.poster_path,
-                release_year: title.release_year,
-                overview: title.overview,
-              }}
+            {/* Mobile: 3-tab row with the active one expanded below.
+                Desktop: all three cards stacked as before. ActionTabs
+                keeps every child mounted so their internal state —
+                rating drafts, picker expansion, modal open-state — is
+                preserved as the user flips tabs on a phone. */}
+            <ActionTabs
+              library={
+                <TitleReview
+                  userSignedIn={!!user}
+                  initial={review}
+                  categories={categories}
+                  titleMeta={{
+                    tmdb_id: title.tmdb_id,
+                    media_type: title.media_type,
+                    title: title.title,
+                    poster_path: title.poster_path,
+                    release_year: title.release_year,
+                    overview: title.overview,
+                  }}
+                />
+              }
+              list={
+                user ? (
+                  <AddToListPicker
+                    initialLists={myLists}
+                    titleMeta={{
+                      tmdb_id: title.tmdb_id,
+                      media_type: title.media_type,
+                      title: title.title,
+                      poster_path: title.poster_path,
+                      release_year: title.release_year,
+                      overview: title.overview,
+                    }}
+                  />
+                ) : null
+              }
+              watched={
+                user ? (
+                  <LogWatch
+                    titleMeta={{
+                      tmdb_id: title.tmdb_id,
+                      media_type: title.media_type,
+                      title: title.title,
+                      poster_path: title.poster_path,
+                      release_year: title.release_year,
+                    }}
+                  />
+                ) : null
+              }
             />
-
-            {user && (
-              <AddToListPicker
-                initialLists={myLists}
-                titleMeta={{
-                  tmdb_id: title.tmdb_id,
-                  media_type: title.media_type,
-                  title: title.title,
-                  poster_path: title.poster_path,
-                  release_year: title.release_year,
-                  overview: title.overview,
-                }}
-              />
-            )}
-
-            {user && (
-              <LogWatch
-                titleMeta={{
-                  tmdb_id: title.tmdb_id,
-                  media_type: title.media_type,
-                  title: title.title,
-                  poster_path: title.poster_path,
-                  release_year: title.release_year,
-                }}
-              />
-            )}
 
             {title.collection_id && (
               <Link
