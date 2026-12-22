@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, ChevronLeft } from "lucide-react";
+import { Plus, ChevronLeft, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,12 @@ export default async function AdminCollectionsPage() {
   const supabase = await createClient();
   const { data: collections } = await supabase
     .from("collections")
-    .select("id, title, description, cover_poster, is_active, updated_at")
+    .select(
+      "id, title, description, cover_poster, is_active, is_featured, updated_at"
+    )
+    // Featured ones float to the top of the admin list so the pinned
+    // order is visible at a glance.
+    .order("is_featured", { ascending: false })
     .order("updated_at", { ascending: false });
 
   // Item counts
@@ -79,7 +84,15 @@ export default async function AdminCollectionsPage() {
                   <div className="w-16 aspect-[2/3] rounded-lg bg-poster-fallback ring-1 ring-border shrink-0" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold truncate">{c.title}</div>
+                  <div className="font-semibold truncate flex items-center gap-1.5">
+                    {c.is_featured && (
+                      <Star
+                        className="w-3.5 h-3.5 text-gold shrink-0 fill-gold"
+                        aria-label="Featured"
+                      />
+                    )}
+                    <span className="truncate">{c.title}</span>
+                  </div>
                   <div className="text-xs text-fg-muted mt-0.5 flex items-center gap-2">
                     <span>{counts.get(c.id) ?? 0} titles</span>
                     {!c.is_active && (

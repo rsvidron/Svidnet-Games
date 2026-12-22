@@ -19,11 +19,14 @@ export default async function MoviesPage() {
   const supabase = await createClient();
   const user = await getUser();
 
-  // Active collections for the grid.
+  // Active collections for the grid. Featured ones (admin-pinned)
+  // always lead; within each bucket we fall back to most-recently
+  // updated so new or edited collections still surface.
   const { data: collections } = await supabase
     .from("collections")
-    .select("id, title, description, cover_poster")
+    .select("id, title, description, cover_poster, is_featured")
     .eq("is_active", true)
+    .order("is_featured", { ascending: false })
     .order("updated_at", { ascending: false });
   const activeCollections: CollectionRow[] = collections ?? [];
 

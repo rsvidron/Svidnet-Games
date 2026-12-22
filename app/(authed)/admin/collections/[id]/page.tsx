@@ -17,7 +17,7 @@ export default async function AdminCollectionDetailPage({
   const { data: col } = await supabase
     .from("collections")
     .select(
-      "id, title, description, cover_poster, tmdb_collection_id, is_active"
+      "id, title, description, cover_poster, tmdb_collection_id, is_active, is_featured"
     )
     .eq("id", id)
     .single();
@@ -37,6 +37,7 @@ export default async function AdminCollectionDetailPage({
     description: col.description,
     cover_poster: col.cover_poster,
     is_active: col.is_active,
+    is_featured: col.is_featured ?? false,
     tmdb_collection_id: col.tmdb_collection_id,
     items: (items ?? []).map((i) => ({
       id: i.id,

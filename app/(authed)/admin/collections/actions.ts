@@ -164,6 +164,7 @@ const UpdateCollectionSchema = z.object({
   description: z.string().max(2000).optional().nullable(),
   cover_poster: z.string().max(500).optional().nullable(),
   is_active: z.boolean(),
+  is_featured: z.boolean(),
 });
 
 export async function updateCollection(
@@ -183,6 +184,7 @@ export async function updateCollection(
       description: data.description || null,
       cover_poster: data.cover_poster || null,
       is_active: data.is_active,
+      is_featured: data.is_featured,
     })
     .eq("id", data.id);
   if (error) return { ok: false, error: error.message };

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Save, Trash2, Plus, Search } from "lucide-react";
+import { Save, Trash2, Plus, Search, Star } from "lucide-react";
 import type { TmdbResult } from "@/lib/tmdb";
 import {
   updateCollection,
@@ -27,6 +27,7 @@ export type CollectionInitial = {
   description: string | null;
   cover_poster: string | null;
   is_active: boolean;
+  is_featured: boolean;
   tmdb_collection_id: string | null;
   items: Item[];
 };
@@ -43,6 +44,7 @@ export default function CollectionEditor({
   const [description, setDescription] = useState(initial.description ?? "");
   const [coverPoster, setCoverPoster] = useState(initial.cover_poster ?? "");
   const [isActive, setIsActive] = useState(initial.is_active);
+  const [isFeatured, setIsFeatured] = useState(initial.is_featured);
 
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -70,6 +72,7 @@ export default function CollectionEditor({
         description: description.trim() || null,
         cover_poster: coverPoster.trim() || null,
         is_active: isActive,
+        is_featured: isFeatured,
       });
       if (!r.ok) {
         setError(r.error);
@@ -193,6 +196,27 @@ export default function CollectionEditor({
             className="accent-accent"
           />
           <span>Active (shows on the public /movies page)</span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={isFeatured}
+            onChange={(e) => {
+              setIsFeatured(e.target.checked);
+              mark();
+            }}
+            className="accent-gold mt-0.5"
+          />
+          <span className="flex-1">
+            <span className="inline-flex items-center gap-1 font-medium">
+              <Star className="w-3.5 h-3.5 text-gold" />
+              Featured
+            </span>
+            <span className="block text-xs text-fg-subtle mt-0.5">
+              Pins this collection to the front of &ldquo;Collections to
+              rank&rdquo; on /movies.
+            </span>
+          </span>
         </label>
 
         <div className="flex items-center justify-between gap-3 pt-3 border-t border-border">
