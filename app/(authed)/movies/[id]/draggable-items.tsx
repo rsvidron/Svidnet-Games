@@ -170,9 +170,9 @@ function SortableRow({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.4 : 1,
-    // Touch devices need the browser to know this element is the drag
-    // target; otherwise the OS scrolls the page instead.
-    touchAction: "none",
+    // touch-action stays on the grip button only — not the whole row —
+    // so touching the row body (title, poster, trash) still lets iOS
+    // scroll the page. Only the grip hijacks the touch into a drag.
   };
 
   return (
