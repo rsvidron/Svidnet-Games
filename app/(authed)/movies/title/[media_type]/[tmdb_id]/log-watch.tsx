@@ -172,12 +172,18 @@ export default function LogWatch({ titleMeta }: { titleMeta: TitleMeta }) {
                   <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-1.5">
                     When
                   </div>
+                  {/* color-scheme: dark flips the whole date widget
+                      (text, calendar icon, native picker popover) to
+                      dark on iOS and Chromium — otherwise iOS renders
+                      the value in white-on-white because it assumes
+                      a light form. */}
                   <input
                     type="date"
                     value={watchedOn}
                     max={todayIso()}
                     onChange={(e) => setWatchedOn(e.target.value)}
-                    className="w-full rounded-lg px-3 py-2"
+                    className="w-full rounded-lg px-3 py-2 text-fg"
+                    style={{ colorScheme: "dark" }}
                     required
                   />
                 </label>
