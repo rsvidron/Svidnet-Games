@@ -177,19 +177,27 @@ export default async function EventDetailPage({
   // this event once the window is locked (RLS also enforces this). This
   // powers both the leaderboard and the "who picked what" chips on each
   // match.
+  // user_id is nullable for imported Google-Form submissions; guest_name
+  // carries the original submitter name so the leaderboard still reads
+  // correctly until an admin remaps them to a real account.
   type LeaderboardRow = {
-    user_id: string;
+    user_id: string | null;
     score: number | null;
     max_score: number | null;
     display_name: string;
     avatar_url: string | null;
+    is_guest: boolean;
   };
   let leaderboard: LeaderboardRow[] = [];
   let pickersByQuestion: Map<
     string,
     Map<
       string,
-      { user_id: string; display_name: string; avatar_url: string | null }[]
+      {
+        user_id: string | null;
+        display_name: string;
+        avatar_url: string | null;
+      }[]
     >
   > = new Map();
 
@@ -202,11 +210,13 @@ export default async function EventDetailPage({
   if (canSeeConsensus) {
     const { data: subs } = await supabase
       .from("wrestling_submissions")
-      .select("id, user_id, score, max_score")
+      .select("id, user_id, guest_name, score, max_score")
       .eq("event_id", id)
       .order("score", { ascending: false, nullsFirst: false });
 
-    const userIds = (subs ?? []).map((s) => s.user_id);
+    const userIds = (subs ?? [])
+      .map((s) => s.user_id)
+      .filter((u): u is string => !!u);
     let profileMap = new Map<
       string,
       { display_name: string; avatar_url: string | null }
@@ -225,13 +235,14 @@ export default async function EventDetailPage({
     }
 
     leaderboard = (subs ?? []).map((s) => {
-      const p = profileMap.get(s.user_id);
+      const p = s.user_id ? profileMap.get(s.user_id) : null;
       return {
         user_id: s.user_id,
         score: s.score,
         max_score: s.max_score,
-        display_name: p?.display_name ?? "Someone",
+        display_name: p?.display_name ?? s.guest_name ?? "Someone",
         avatar_url: p?.avatar_url ?? null,
+        is_guest: !s.user_id,
       };
     });
 
@@ -240,18 +251,24 @@ export default async function EventDetailPage({
     const submissionIds = (subs ?? []).map((s) => s.id);
     if (submissionIds.length > 0) {
       const subUserMap = new Map(
-        (subs ?? []).map((s) => [s.id, s.user_id])
+        (subs ?? []).map((s) => [
+          s.id,
+          { user_id: s.user_id, guest_name: s.guest_name },
+        ])
       );
       const { data: allAnswers } = await supabase
         .from("wrestling_answers")
         .select("submission_id, question_id, answer_value");
       for (const a of allAnswers ?? []) {
         if (!subUserMap.has(a.submission_id)) continue;
-        const userId = subUserMap.get(a.submission_id)!;
-        const profile = profileMap.get(userId);
+        const subInfo = subUserMap.get(a.submission_id)!;
+        const profile = subInfo.user_id
+          ? profileMap.get(subInfo.user_id)
+          : null;
         const picker = {
-          user_id: userId,
-          display_name: profile?.display_name ?? "Someone",
+          user_id: subInfo.user_id,
+          display_name:
+            profile?.display_name ?? subInfo.guest_name ?? "Someone",
           avatar_url: profile?.avatar_url ?? null,
         };
 
@@ -448,7 +465,7 @@ function PosterHero({
 }
 
 type Picker = {
-  user_id: string;
+  user_id: string | null;
   display_name: string;
   avatar_url: string | null;
 };
@@ -618,11 +635,12 @@ function Leaderboard({
   currentUserId,
 }: {
   leaderboard: {
-    user_id: string;
+    user_id: string | null;
     score: number | null;
     max_score: number | null;
     display_name: string;
     avatar_url: string | null;
+    is_guest: boolean;
   }[];
   currentUserId: string | null;
 }) {
@@ -641,7 +659,8 @@ function Leaderboard({
             const rank = i + 1;
             return (
               <li
-                key={row.user_id}
+                // Guests have no user_id, so rank + name keeps them unique.
+                key={row.user_id ?? `guest:${row.display_name}:${rank}`}
                 className={`flex items-center gap-3 px-4 py-3 transition-colors ${
                   isMe ? "bg-wrestling/10" : ""
                 }`}
@@ -675,6 +694,14 @@ function Leaderboard({
                     {isMe && (
                       <span className="ml-2 text-[10px] uppercase tracking-wider text-wrestling font-semibold">
                         You
+                      </span>
+                    )}
+                    {row.is_guest && (
+                      <span
+                        className="ml-2 text-[10px] uppercase tracking-wider text-fg-muted font-semibold"
+                        title="Imported Google-Form submission — not yet linked to a Svidnet account"
+                      >
+                        Guest
                       </span>
                     )}
                   </div>
