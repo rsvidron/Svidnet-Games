@@ -249,25 +249,6 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
-      {/* Grid activates only at lg so mobile stays a plain block.
-          Under `grid`, a 1fr implicit column sizes to its grid item's
-          min-content, and a horizontal scroll row has very wide
-          min-content — which was forcing the whole page to ~700px
-          on a 375px phone no matter what `min-w-0` said. */}
-      <div
-        className={
-          canSeePlexActivity
-            ? // On mobile the two columns stack as plain block children;
-              // space-y-12 adds the gap between them (between "Collections
-              // to rank" and "Recently on Plex"). Desktop uses the grid's
-              // own gap-10 and zeros out space-y so stacking rules don't
-              // double up.
-              "space-y-8 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
-            : ""
-        }
-      >
-        <div className="space-y-8 min-w-0">
-
       {/* Admin-curated collections — pinned to the top while we're
           onboarding testers: the ranking flow is the first thing
           we want friends trying, so it should greet them before
@@ -300,6 +281,33 @@ export default async function MoviesPage() {
           </PosterRow>
         )}
       </SectionRow>
+
+      {/* Grid activates only at lg so mobile stays a plain block.
+          Under `grid`, a 1fr implicit column sizes to its grid item's
+          min-content, and a horizontal scroll row has very wide
+          min-content — which was forcing the whole page to ~700px
+          on a 375px phone no matter what `min-w-0` said.
+
+          Plex goes first in DOM so on mobile — where there's no grid
+          and children stack in document order — it renders above
+          Watchlist + Your lists (per onboarding priority: Plex
+          activity is passive content the tester notices, personal
+          lists are features they'd seek out later). On desktop the
+          lg:order utilities swap them back: Watchlist/Lists land in
+          the left 1fr column, Plex in the 280px sidebar on the right. */}
+      <div
+        className={
+          canSeePlexActivity
+            ? "space-y-8 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
+            : ""
+        }
+      >
+        {canSeePlexActivity && (
+          <div className="lg:order-2">
+            <PlexActivity />
+          </div>
+        )}
+        <div className="lg:order-1 space-y-8 min-w-0">
 
       {/* Watchlist — the Overseerr "Continue" row */}
       {recentWatchlist.length > 0 && (
@@ -389,10 +397,6 @@ export default async function MoviesPage() {
       )}
 
         </div>
-
-        {/* Plex activity sidebar — stacks below on <lg and only renders
-            for users with request access. */}
-        {canSeePlexActivity && <PlexActivity />}
       </div>
 
       {/* Watch log — a proper poster row like the sections above.
