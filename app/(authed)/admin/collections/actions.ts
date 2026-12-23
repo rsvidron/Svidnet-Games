@@ -262,13 +262,26 @@ export async function addCollectionItem(
   });
   if (error) return { ok: false, error: error.message };
 
-  // Bump collection updated_at
-  await supabase
+  // Bump collection updated_at, and backfill the cover poster if the
+  // collection doesn't have one yet — blank collections start with
+  // no poster and the /movies tile falls back to the fallback icon,
+  // which looks broken. First item added wins; a later admin edit
+  // can still override.
+  const { data: collectionRow } = await supabase
     .from("collections")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("id", data.collection_id);
+    .select("cover_poster")
+    .eq("id", data.collection_id)
+    .single();
+  const patch: { updated_at: string; cover_poster?: string | null } = {
+    updated_at: new Date().toISOString(),
+  };
+  if (!collectionRow?.cover_poster && data.poster_path) {
+    patch.cover_poster = data.poster_path;
+  }
+  await supabase.from("collections").update(patch).eq("id", data.collection_id);
 
   revalidatePath(`/admin/collections/${data.collection_id}`);
+  revalidatePath("/movies");
   return { ok: true };
 }
 
