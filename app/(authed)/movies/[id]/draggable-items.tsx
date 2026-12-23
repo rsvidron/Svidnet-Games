@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -56,6 +56,73 @@ export default function DraggableItems({
   // Snapshot for rollback if the server rejects a reorder.
   const lastSavedRef = useRef<DraggableItem[]>(initialItems);
 
+  // Debounce the server save so rapid taps (▼ ▼ ▼ ▼) coalesce into
+  // one round-trip, not one per tap. Local state updates immediately
+  // so the UI stays responsive. flushSave() is called synchronously
+  // from any operation that needs the server state up-to-date
+  // (remove, unmount) and whenever a drag ends, so the save isn't
+  // left hanging if the user navigates away mid-debounce.
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSaveRef = useRef<DraggableItem[] | null>(null);
+
+  function scheduleSave(nextItems: DraggableItem[], delayMs: number) {
+    pendingSaveRef.current = nextItems;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      const toSave = pendingSaveRef.current;
+      pendingSaveRef.current = null;
+      if (!toSave) return;
+      runSave(toSave);
+    }, delayMs);
+  }
+
+  function flushSave() {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const toSave = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    if (toSave) runSave(toSave);
+  }
+
+  function runSave(nextItems: DraggableItem[]) {
+    setError(null);
+    startTransition(async () => {
+      const r = await reorderListItems({
+        list_id: listId,
+        item_ids: nextItems.map((i) => i.id),
+      });
+      if (!r.ok) {
+        setItems(lastSavedRef.current);
+        setError(r.error);
+        return;
+      }
+      lastSavedRef.current = nextItems;
+      // Deliberately no router.refresh() here: the client state is
+      // already authoritative for an in-progress edit, and a refresh
+      // would re-fetch the whole page and briefly lock the UI.
+    });
+  }
+
+  useEffect(() => {
+    return () => {
+      // Flush any pending save when leaving the page so edits aren't
+      // dropped on navigation.
+      const toSave = pendingSaveRef.current;
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      if (toSave) {
+        void reorderListItems({
+          list_id: listId,
+          item_ids: toSave.map((i) => i.id),
+        });
+      }
+    };
+    // Only on unmount — listId is stable for the life of the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // TouchSensor with a short press delay — avoids hijacking a tap on
   // the title link while still being quick to start a drag.
   // PointerSensor covers mouse + trackpad; activation distance stops
@@ -76,24 +143,9 @@ export default function DraggableItems({
     if (from === -1 || to === -1) return;
     const next = arrayMove(items, from, to);
     setItems(next);
-    commitReorder(next);
-  }
-
-  function commitReorder(nextItems: DraggableItem[]) {
-    setError(null);
-    startTransition(async () => {
-      const r = await reorderListItems({
-        list_id: listId,
-        item_ids: nextItems.map((i) => i.id),
-      });
-      if (!r.ok) {
-        setItems(lastSavedRef.current);
-        setError(r.error);
-        return;
-      }
-      lastSavedRef.current = nextItems;
-      router.refresh();
-    });
+    // A drag is a deliberate, settled action — save immediately
+    // instead of debouncing.
+    scheduleSave(next, 0);
   }
 
   function handleJump(itemId: string, where: "top" | "bottom") {
@@ -103,7 +155,7 @@ export default function DraggableItems({
     if (from === to) return;
     const next = arrayMove(items, from, to);
     setItems(next);
-    commitReorder(next);
+    scheduleSave(next, 500);
   }
 
   function handleShift(itemId: string, direction: "up" | "down") {
@@ -113,11 +165,14 @@ export default function DraggableItems({
     if (to < 0 || to >= items.length) return;
     const next = arrayMove(items, from, to);
     setItems(next);
-    commitReorder(next);
+    scheduleSave(next, 500);
   }
 
   function handleRemove(itemId: string, title: string) {
     if (!confirm(`Remove "${title}" from the list?`)) return;
+    // Any pending reorder must land before the remove, so the two
+    // don't race against each other on the server.
+    flushSave();
     const next = items.filter((i) => i.id !== itemId);
     setItems(next);
     setError(null);
@@ -161,7 +216,7 @@ export default function DraggableItems({
                 index={i}
                 isFirst={i === 0}
                 isLast={i === items.length - 1}
-                pending={pending}
+                removePending={pending}
                 onRemove={() => handleRemove(item.id, item.title)}
                 onJumpToTop={() => handleJump(item.id, "top")}
                 onJumpToBottom={() => handleJump(item.id, "bottom")}
@@ -184,7 +239,7 @@ function SortableRow({
   index,
   isFirst,
   isLast,
-  pending,
+  removePending,
   onRemove,
   onJumpToTop,
   onJumpToBottom,
@@ -195,7 +250,7 @@ function SortableRow({
   index: number;
   isFirst: boolean;
   isLast: boolean;
-  pending: boolean;
+  removePending: boolean;
   onRemove: () => void;
   onJumpToTop: () => void;
   onJumpToBottom: () => void;
@@ -226,7 +281,6 @@ function SortableRow({
       style={style}
       className={`rounded-xl sm:rounded-2xl bg-bg-raised ring-1 shadow-card p-2 sm:p-3 flex gap-2 sm:gap-3 items-center sm:items-start transition-colors
         ${isDragging ? "ring-accent/50 z-10" : "ring-border"}
-        ${pending ? "cursor-wait" : ""}
       `}
     >
       {/* Grip handle is the drag target. Bigger tap area on mobile. */}
@@ -292,7 +346,7 @@ function SortableRow({
           <button
             type="button"
             onClick={onJumpToTop}
-            disabled={pending || isFirst}
+            disabled={isFirst}
             aria-label={`Move ${item.title} to top`}
             title="Move to top"
             className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
@@ -302,7 +356,7 @@ function SortableRow({
           <button
             type="button"
             onClick={onShiftUp}
-            disabled={pending || isFirst}
+            disabled={isFirst}
             aria-label={`Move ${item.title} up one`}
             title="Move up one"
             className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
@@ -312,7 +366,7 @@ function SortableRow({
           <button
             type="button"
             onClick={onJumpToBottom}
-            disabled={pending || isLast}
+            disabled={isLast}
             aria-label={`Move ${item.title} to bottom`}
             title="Move to bottom"
             className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
@@ -322,7 +376,7 @@ function SortableRow({
           <button
             type="button"
             onClick={onShiftDown}
-            disabled={pending || isLast}
+            disabled={isLast}
             aria-label={`Move ${item.title} down one`}
             title="Move down one"
             className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
@@ -333,7 +387,7 @@ function SortableRow({
         <button
           type="button"
           onClick={onRemove}
-          disabled={pending}
+          disabled={removePending}
           aria-label={`Remove ${item.title}`}
           className="p-2 -m-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
         >
