@@ -1,0 +1,334 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { Pencil, X, Search, Plus } from "lucide-react";
+import Spinner from "@/components/spinner";
+import { updateWatch, searchCompanions } from "./actions";
+
+type Companion = {
+  id: string;
+  display_name: string | null;
+  avatar_url: string | null;
+};
+
+type Props = {
+  eventId: string;
+  title: string;
+  initialWatchedOn: string;
+  initialNote: string | null;
+  initialCompanions: Companion[];
+};
+
+/**
+ * Mirrors the "Log a watch" modal on the title page but targets an
+ * existing event and calls updateWatch. The companion picker
+ * reconciles additions/removals against what's already on the
+ * event; a removed companion's row is deleted, a newly-added one
+ * comes in as pending so they can accept.
+ */
+export default function EditWatch({
+  eventId,
+  title,
+  initialWatchedOn,
+  initialNote,
+  initialCompanions,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const [watchedOn, setWatchedOn] = useState(initialWatchedOn);
+  const [note, setNote] = useState(initialNote ?? "");
+  const [picked, setPicked] = useState<Companion[]>(initialCompanions);
+  const [showPicker, setShowPicker] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Companion[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  function openModal() {
+    setWatchedOn(initialWatchedOn);
+    setNote(initialNote ?? "");
+    setPicked(initialCompanions);
+    setShowPicker(false);
+    setQuery("");
+    setResults([]);
+    setError(null);
+    setSuccess(null);
+    setOpen(true);
+  }
+
+  useEffect(() => {
+    if (!showPicker || results.length > 0 || query) return;
+    startTransition(async () => {
+      const r = await searchCompanions("");
+      if (r.ok) setResults(r.items);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showPicker]);
+
+  useEffect(() => {
+    if (!showPicker) return;
+    const h = setTimeout(() => {
+      startTransition(async () => {
+        const r = await searchCompanions(query);
+        if (r.ok) setResults(r.items);
+      });
+    }, 200);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, showPicker]);
+
+  function addCompanion(c: Companion) {
+    if (picked.some((p) => p.id === c.id)) return;
+    setPicked((p) => [...p, c]);
+    setQuery("");
+  }
+
+  function removeCompanion(id: string) {
+    setPicked((p) => p.filter((x) => x.id !== id));
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    startTransition(async () => {
+      const r = await updateWatch(eventId, {
+        watched_on: watchedOn,
+        note: note.trim() || null,
+        companion_ids: picked.map((p) => p.id),
+      });
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setSuccess(r.warning ?? "Saved.");
+      setTimeout(() => {
+        setOpen(false);
+        setSuccess(null);
+      }, 900);
+    });
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={openModal}
+        aria-label="Edit entry"
+        title="Edit entry"
+        className="shrink-0 p-1.5 rounded-lg hover:bg-bg-hover text-fg-muted hover:text-fg"
+      >
+        <Pencil className="w-4 h-4" />
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div className="min-h-full flex items-start justify-center p-2 sm:p-4">
+            <div className="w-full max-w-md my-4 sm:my-8 rounded-2xl bg-bg-raised ring-1 ring-border shadow-card">
+              <div className="flex items-start gap-3 p-4 border-b border-border">
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs uppercase tracking-wider text-fg-muted">
+                    Edit watch
+                  </div>
+                  <div className="font-semibold truncate">{title}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close"
+                  className="shrink-0 p-2 -m-1 rounded-lg hover:bg-bg-hover text-fg-muted"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="p-4 space-y-4">
+                <label className="block">
+                  <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-1.5">
+                    When
+                  </div>
+                  <input
+                    type="date"
+                    value={watchedOn}
+                    max={todayIso()}
+                    onChange={(e) => setWatchedOn(e.target.value)}
+                    className="w-full rounded-lg px-3 py-2 text-fg"
+                    style={{ colorScheme: "dark" }}
+                    required
+                  />
+                </label>
+
+                <div>
+                  <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-1.5">
+                    Watched with
+                  </div>
+                  {picked.length > 0 && (
+                    <ul className="mb-2 flex flex-wrap gap-1.5">
+                      {picked.map((p) => (
+                        <li
+                          key={p.id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 text-accent-soft text-xs px-2 py-1 ring-1 ring-accent/30"
+                        >
+                          {p.display_name ?? "User"}
+                          <button
+                            type="button"
+                            onClick={() => removeCompanion(p.id)}
+                            aria-label={`Remove ${p.display_name ?? "user"}`}
+                            className="hover:text-fg"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {showPicker ? (
+                    <div className="rounded-lg bg-bg ring-1 ring-border">
+                      <div className="relative">
+                        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
+                        {pending && (
+                          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted">
+                            <Spinner size="sm" />
+                          </div>
+                        )}
+                        <input
+                          type="text"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          placeholder="Search by name…"
+                          autoFocus
+                          className="w-full pl-9 pr-9 py-2 bg-transparent border-b border-border"
+                        />
+                      </div>
+                      <ul className="max-h-48 overflow-y-auto">
+                        {results.length === 0 && !pending && (
+                          <li className="px-3 py-3 text-xs text-fg-muted">
+                            {query ? "No matches." : "No other users to tag."}
+                          </li>
+                        )}
+                        {results.map((c) => {
+                          const added = picked.some((p) => p.id === c.id);
+                          return (
+                            <li key={c.id}>
+                              <button
+                                type="button"
+                                onClick={() => addCompanion(c)}
+                                disabled={added}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-bg-hover disabled:opacity-50 text-sm"
+                              >
+                                {c.avatar_url ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    src={c.avatar_url}
+                                    alt=""
+                                    className="w-6 h-6 rounded-full object-cover"
+                                  />
+                                ) : (
+                                  <span className="w-6 h-6 rounded-full bg-accent/20 text-accent inline-flex items-center justify-center text-[10px] font-semibold">
+                                    {(c.display_name ?? "?").slice(0, 1).toUpperCase()}
+                                  </span>
+                                )}
+                                <span className="flex-1 truncate">
+                                  {c.display_name ?? "User"}
+                                </span>
+                                {added && (
+                                  <span className="text-[10px] text-fg-muted">Added</span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={() => setShowPicker(false)}
+                        className="w-full border-t border-border text-xs text-fg-muted hover:text-fg py-2"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowPicker(true)}
+                      className="btn-secondary w-full text-sm"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      {picked.length === 0 ? "Add people" : "Add more"}
+                    </button>
+                  )}
+                </div>
+
+                <label className="block">
+                  <div className="text-xs font-medium uppercase tracking-wider text-fg-muted mb-1.5">
+                    Note{" "}
+                    <span className="text-fg-subtle normal-case tracking-normal">
+                      (optional)
+                    </span>
+                  </div>
+                  <textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    className="w-full rounded-lg px-3 py-2 resize-none"
+                  />
+                </label>
+
+                {error && (
+                  <p className="text-sm text-danger rounded-lg bg-danger/10 px-3 py-2 ring-1 ring-danger/30">
+                    {error}
+                  </p>
+                )}
+                {success && (
+                  <p className="text-sm text-success rounded-lg bg-success/10 px-3 py-2 ring-1 ring-success/30">
+                    {success}
+                  </p>
+                )}
+
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    disabled={pending}
+                    className="btn-ghost flex-1 text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={pending}
+                    className="btn-primary flex-1 text-sm"
+                  >
+                    {pending ? (
+                      <>
+                        <Spinner size="sm" />
+                        Saving
+                      </>
+                    ) : (
+                      "Save"
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function todayIso() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}

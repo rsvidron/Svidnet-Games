@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, Trash2, Check, X, UsersRound, Film, Tv } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { respondToCompanion, deleteWatch } from "./actions";
+import EditWatch from "./edit-watch";
 
 export const dynamic = "force-dynamic";
 
@@ -299,16 +300,29 @@ function EventRowCard({
         )}
       </div>
       {row.user_id === currentUserId && (
-        <form action={remove}>
-          <button
-            type="submit"
-            aria-label="Delete entry"
-            title="Delete entry"
-            className="shrink-0 p-1.5 rounded-lg hover:bg-danger/10 text-fg-muted hover:text-danger"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </form>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <EditWatch
+            eventId={row.id}
+            title={row.title}
+            initialWatchedOn={row.watched_on}
+            initialNote={row.note}
+            initialCompanions={row.companions.map((c) => ({
+              id: c.user_id,
+              display_name: c.display_name,
+              avatar_url: null,
+            }))}
+          />
+          <form action={remove}>
+            <button
+              type="submit"
+              aria-label="Delete entry"
+              title="Delete entry"
+              className="p-1.5 rounded-lg hover:bg-danger/10 text-fg-muted hover:text-danger"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </form>
+        </div>
       )}
     </li>
   );
