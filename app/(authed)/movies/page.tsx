@@ -554,8 +554,13 @@ function PosterRow({
   // as the snap edge — otherwise snap-start pre-scrolls past it on load
   // and the first tile ends up flush with the card border.
   if (singleRow) {
+    // Children are PosterTile <li>s whose width collapses to w-auto at
+    // sm: (they expect a grid to size them). Force a fixed carousel
+    // width via a descendant selector so the one-row scroll keeps its
+    // poster cadence at every breakpoint. Slightly wider on sm+ so the
+    // card doesn't feel cramped next to the Plex sidebar.
     return (
-      <ul className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x">
+      <ul className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x [&>li]:!w-24 sm:[&>li]:!w-32">
         {children}
       </ul>
     );
