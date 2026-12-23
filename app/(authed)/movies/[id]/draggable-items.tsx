@@ -228,7 +228,7 @@ export default function DraggableItems({
         </SortableContext>
       </DndContext>
       <p className="mt-2 text-[11px] text-fg-subtle">
-        Drag a card to reorder, use the single chevrons to nudge up or down one spot, or the double chevrons to jump to the top or bottom. Trash icon removes.
+        Drag a card to reorder, use the single chevrons to nudge up or down one spot, or the double chevrons to jump to the top or bottom. Trash icon removes. On mobile, the thin bar on the right side of each row is a safe place to swipe up/down to scroll.
       </p>
     </>
   );
@@ -393,6 +393,21 @@ function SortableRow({
         >
           <Trash2 className="w-4 h-4" />
         </button>
+        {/* Scroll handle — a visible "grab here to scroll" strip on
+            the far right, mobile only. The row's otherwise all
+            interactive (grip left, title link middle, chevrons +
+            trash right) so there's no obvious pure-scroll zone,
+            and a stationary tap during a swipe has lots of ways
+            to misfire. The strip is non-interactive by design
+            (aria-hidden, no handler) and its only job is a visual
+            "the whole of this is safe to swipe up/down on." */}
+        <div
+          className="sm:hidden shrink-0 self-stretch flex items-center justify-center pl-1 -mr-1"
+          aria-hidden
+          title="Swipe here to scroll"
+        >
+          <div className="w-1 h-10 rounded-full bg-fg-subtle/40" />
+        </div>
       </div>
     </li>
   );
