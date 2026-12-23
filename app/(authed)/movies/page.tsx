@@ -243,6 +243,16 @@ export default async function MoviesPage() {
         <p className="text-fg-muted mt-1 text-sm">
           Search anything on TMDB, track what you&apos;re watching, share lists.
         </p>
+        {/* Quick primer for first-time friends — compact bulleted list
+            of the four things /movies lets you do. Stacks tight on
+            mobile; flex-wraps inline on desktop so it doesn't eat
+            vertical space above the fold. */}
+        <ul className="mt-2 text-xs text-fg-muted list-disc list-inside sm:list-none space-y-0.5 sm:space-y-0 sm:flex sm:flex-wrap sm:gap-x-4 sm:gap-y-1">
+          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Rank collections</li>
+          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Review movies</li>
+          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Add content to Plex</li>
+          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Watch log</li>
+        </ul>
       </header>
 
       <section>
