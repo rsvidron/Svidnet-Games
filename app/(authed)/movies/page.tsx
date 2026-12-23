@@ -297,7 +297,7 @@ export default async function MoviesPage() {
         {activeCollections.length === 0 ? (
           <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
         ) : (
-          <PosterRow compact>
+          <PosterRow compact singleRow>
             {activeCollections.map((c) => {
               const items = collectionItemCounts.get(c.id) ?? 0;
               const rankers = collectionRankerCounts.get(c.id) ?? 0;
@@ -531,9 +531,18 @@ function SectionRow({
 function PosterRow({
   children,
   compact,
+  singleRow,
 }: {
   children: React.ReactNode;
   compact?: boolean;
+  /**
+   * Keep the horizontal scroll on every breakpoint instead of
+   * switching to a wrapping grid on sm+. Use for lists that are
+   * better browsed as one scrolling row than as a two- or three-row
+   * wall of posters — e.g. the Collections carousel, where 10
+   * entries currently wrap and dominate the main column.
+   */
+  singleRow?: boolean;
 }) {
   // compact: mobile row keeps horizontal scroll but packs tiles at the
   // same cadence as the Plex activity rows (w-20). Desktop grid is
@@ -544,6 +553,13 @@ function PosterRow({
   // the gap between tiles. scroll-pl-4 tells snap to treat that padding
   // as the snap edge — otherwise snap-start pre-scrolls past it on load
   // and the first tile ends up flush with the card border.
+  if (singleRow) {
+    return (
+      <ul className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x">
+        {children}
+      </ul>
+    );
+  }
   return (
     <ul
       className={`flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x sm:grid ${
