@@ -268,6 +268,39 @@ export default async function MoviesPage() {
       >
         <div className="space-y-8 min-w-0">
 
+      {/* Admin-curated collections — pinned to the top while we're
+          onboarding testers: the ranking flow is the first thing
+          we want friends trying, so it should greet them before
+          their personal library/lists do. Move this back down to
+          its usual spot below "Your lists" once onboarding settles. */}
+      <SectionRow
+        title="Collections to rank"
+        count={activeCollections.length}
+        card
+      >
+        {activeCollections.length === 0 ? (
+          <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
+        ) : (
+          <PosterRow compact>
+            {activeCollections.map((c) => {
+              const items = collectionItemCounts.get(c.id) ?? 0;
+              const rankers = collectionRankerCounts.get(c.id) ?? 0;
+              return (
+                <PosterTile
+                  key={c.id}
+                  href={`/movies/collections/${c.id}`}
+                  title={c.title}
+                  subtitle={`${items} titles · ${rankers} ${rankers === 1 ? "ranker" : "rankers"}`}
+                  posterPath={c.cover_poster}
+                  compact
+                  featured={!!c.is_featured}
+                />
+              );
+            })}
+          </PosterRow>
+        )}
+      </SectionRow>
+
       {/* Watchlist — the Overseerr "Continue" row */}
       {recentWatchlist.length > 0 && (
         <SectionRow
@@ -355,36 +388,6 @@ export default async function MoviesPage() {
         </SectionRow>
       )}
 
-      {/* Admin-curated collections — compact size on mobile so this row
-          matches the Plex activity rows below it (same tile width, same
-          label density). Desktop keeps the grid layout. */}
-      <SectionRow
-        title="Collections to rank"
-        count={activeCollections.length}
-        card
-      >
-        {activeCollections.length === 0 ? (
-          <EmptyCard>No collections yet. An admin can seed one from TMDB.</EmptyCard>
-        ) : (
-          <PosterRow compact>
-            {activeCollections.map((c) => {
-              const items = collectionItemCounts.get(c.id) ?? 0;
-              const rankers = collectionRankerCounts.get(c.id) ?? 0;
-              return (
-                <PosterTile
-                  key={c.id}
-                  href={`/movies/collections/${c.id}`}
-                  title={c.title}
-                  subtitle={`${items} titles · ${rankers} ${rankers === 1 ? "ranker" : "rankers"}`}
-                  posterPath={c.cover_poster}
-                  compact
-                  featured={!!c.is_featured}
-                />
-              );
-            })}
-          </PosterRow>
-        )}
-      </SectionRow>
         </div>
 
         {/* Plex activity sidebar — stacks below on <lg and only renders
