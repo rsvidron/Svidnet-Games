@@ -259,6 +259,31 @@ export default async function MoviesPage() {
         <TitleSearch />
       </section>
 
+      {/* One unified grid wraps every mid-page section so Plex runs as a
+          true sidebar alongside Collections / Watchlist / Your lists /
+          Watch log, instead of being pushed below whichever full-width
+          section rendered above it (previously only Watchlist + Your
+          lists sat beside Plex; Collections pushed it down and Watch
+          log rendered under the sidebar with empty space beside it).
+
+          Grid is lg-only so mobile keeps the plain block stack. DOM
+          order is Collections → Plex → Watchlist → Lists → Watch log,
+          which is exactly the mobile stack we want. On desktop,
+          lg:col-start-2 + row-span park Plex in the 280px right
+          column and let it span every row, while all the main-column
+          items auto-place in col 1 top-to-bottom.
+
+          minmax(0,1fr) on the left column stops horizontal poster
+          rows from blowing up the grid track width — a 1fr column
+          sizes to its item's min-content, and a horizontal scroll
+          row has very wide min-content. */}
+      <div
+        className={
+          canSeePlexActivity
+            ? "space-y-8 lg:space-y-0 lg:grid lg:gap-x-10 lg:gap-y-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start"
+            : "space-y-8"
+        }
+      >
       {/* Admin-curated collections — pinned to the top while we're
           onboarding testers: the ranking flow is the first thing
           we want friends trying, so it should greet them before
@@ -292,32 +317,11 @@ export default async function MoviesPage() {
         )}
       </SectionRow>
 
-      {/* Grid activates only at lg so mobile stays a plain block.
-          Under `grid`, a 1fr implicit column sizes to its grid item's
-          min-content, and a horizontal scroll row has very wide
-          min-content — which was forcing the whole page to ~700px
-          on a 375px phone no matter what `min-w-0` said.
-
-          Plex goes first in DOM so on mobile — where there's no grid
-          and children stack in document order — it renders above
-          Watchlist + Your lists (per onboarding priority: Plex
-          activity is passive content the tester notices, personal
-          lists are features they'd seek out later). On desktop the
-          lg:order utilities swap them back: Watchlist/Lists land in
-          the left 1fr column, Plex in the 280px sidebar on the right. */}
-      <div
-        className={
-          canSeePlexActivity
-            ? "space-y-8 lg:space-y-0 lg:grid lg:gap-10 lg:grid-cols-[1fr_280px] lg:items-start"
-            : ""
-        }
-      >
-        {canSeePlexActivity && (
-          <div className="lg:order-2">
-            <PlexActivity />
-          </div>
-        )}
-        <div className="lg:order-1 space-y-8 min-w-0">
+      {canSeePlexActivity && (
+        <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-[99]">
+          <PlexActivity />
+        </aside>
+      )}
 
       {/* Watchlist — the Overseerr "Continue" row */}
       {recentWatchlist.length > 0 && (
@@ -406,13 +410,9 @@ export default async function MoviesPage() {
         </SectionRow>
       )}
 
-        </div>
-      </div>
-
-      {/* Watch log — a proper poster row like the sections above.
-          Tapping a poster goes to the title; tapping the "View log"
-          CTA opens the full log with analytics. Lives at the bottom
-          because it's your own personal data, not Discover material. */}
+      {/* Watch log — lives in the main (left) column of the grid so
+          the Plex sidebar runs down alongside it instead of leaving
+          empty space to its right. */}
       {user && recentWatches.length > 0 && (
         <SectionRow
           title="Watch log"
@@ -455,6 +455,7 @@ export default async function MoviesPage() {
           </div>
         </SectionRow>
       )}
+      </div>
     </div>
   );
 }
