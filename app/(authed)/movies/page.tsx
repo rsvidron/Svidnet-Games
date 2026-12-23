@@ -318,10 +318,12 @@ export default async function MoviesPage() {
       </SectionRow>
 
       {canSeePlexActivity && (
-        // lg:[grid-row:1/-1] is the explicit grid-row shorthand —
-        // Tailwind's lg:row-start-1 lg:row-span-[99] combo loses to
-        // the grid-row shorthand's own auto end and stops at row 1.
-        <aside className="min-w-0 lg:col-start-2 lg:[grid-row:1/-1]">
+        // "1 / span 99" explicitly spans 99 rows from row 1. "1 / -1"
+        // alone doesn't work here — -1 refers to the last line of the
+        // EXPLICIT grid, and we haven't defined explicit rows, so the
+        // span collapses to one row and later items get auto-placed
+        // into col 2 next to the sidebar.
+        <aside className="min-w-0 lg:col-start-2 lg:[grid-row:1/span_99]">
           <PlexActivity />
         </aside>
       )}
