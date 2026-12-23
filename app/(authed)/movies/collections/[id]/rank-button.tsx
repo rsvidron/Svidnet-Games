@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ListOrdered } from "lucide-react";
+import { ListOrdered, Pencil } from "lucide-react";
 import { startRanking } from "./actions";
 
 export default function RankButton({
@@ -28,8 +28,8 @@ export default function RankButton({
         href={`/movies/${alreadyRankingId}`}
         className="inline-flex items-center gap-2 rounded-sm bg-movie px-5 py-2.5 text-display tracking-poster text-sm text-black hover:opacity-90 transition-opacity"
       >
-        <ListOrdered className="w-4 h-4" />
-        Continue your ranking
+        <Pencil className="w-4 h-4" />
+        Edit
       </a>
     );
   }

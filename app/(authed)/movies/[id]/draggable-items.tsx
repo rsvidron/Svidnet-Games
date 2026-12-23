@@ -3,7 +3,7 @@
 import { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, Trash2, ChevronsUp, ChevronsDown } from "lucide-react";
 import {
   DndContext,
   DragEndEvent,
@@ -89,6 +89,16 @@ export default function DraggableItems({
     });
   }
 
+  function handleJump(itemId: string, where: "top" | "bottom") {
+    const from = items.findIndex((i) => i.id === itemId);
+    if (from === -1) return;
+    const to = where === "top" ? 0 : items.length - 1;
+    if (from === to) return;
+    const next = arrayMove(items, from, to);
+    setItems(next);
+    commitReorder(next);
+  }
+
   function handleRemove(itemId: string, title: string) {
     if (!confirm(`Remove "${title}" from the list?`)) return;
     const next = items.filter((i) => i.id !== itemId);
@@ -132,15 +142,19 @@ export default function DraggableItems({
                 key={item.id}
                 item={item}
                 index={i}
+                isFirst={i === 0}
+                isLast={i === items.length - 1}
                 pending={pending}
                 onRemove={() => handleRemove(item.id, item.title)}
+                onJumpToTop={() => handleJump(item.id, "top")}
+                onJumpToBottom={() => handleJump(item.id, "bottom")}
               />
             ))}
           </ol>
         </SortableContext>
       </DndContext>
       <p className="mt-2 text-[11px] text-fg-subtle">
-        Drag a card to reorder. Trash icon removes.
+        Drag a card to reorder, or tap the double chevrons to jump to the top or bottom. Trash icon removes.
       </p>
     </>
   );
@@ -149,13 +163,21 @@ export default function DraggableItems({
 function SortableRow({
   item,
   index,
+  isFirst,
+  isLast,
   pending,
   onRemove,
+  onJumpToTop,
+  onJumpToBottom,
 }: {
   item: DraggableItem;
   index: number;
+  isFirst: boolean;
+  isLast: boolean;
   pending: boolean;
   onRemove: () => void;
+  onJumpToTop: () => void;
+  onJumpToBottom: () => void;
 }) {
   const {
     attributes,
@@ -234,15 +256,41 @@ function SortableRow({
           </p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onRemove}
-        disabled={pending}
-        aria-label={`Remove ${item.title}`}
-        className="shrink-0 self-center sm:self-start p-2 -m-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
-      >
-        <Trash2 className="w-4 h-4" />
-      </button>
+      {/* Jump-to-top / jump-to-bottom. On a 39-item list, dragging
+          to either end is painful on mobile; these shortcut it with
+          one tap. Disabled at the ends so a no-op tap doesn't fire
+          a reorder. */}
+      <div className="shrink-0 self-center flex items-center gap-0.5">
+        <button
+          type="button"
+          onClick={onJumpToTop}
+          disabled={pending || isFirst}
+          aria-label={`Move ${item.title} to top`}
+          title="Move to top"
+          className="p-2 -m-1 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+        >
+          <ChevronsUp className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onJumpToBottom}
+          disabled={pending || isLast}
+          aria-label={`Move ${item.title} to bottom`}
+          title="Move to bottom"
+          className="p-2 -m-1 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+        >
+          <ChevronsDown className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={pending}
+          aria-label={`Remove ${item.title}`}
+          className="p-2 -m-1 rounded text-fg-subtle hover:text-danger hover:bg-danger/10 transition-colors disabled:opacity-30"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
     </li>
   );
 }
