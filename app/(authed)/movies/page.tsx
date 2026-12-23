@@ -318,7 +318,10 @@ export default async function MoviesPage() {
       </SectionRow>
 
       {canSeePlexActivity && (
-        <aside className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-[99]">
+        // lg:[grid-row:1/-1] is the explicit grid-row shorthand —
+        // Tailwind's lg:row-start-1 lg:row-span-[99] combo loses to
+        // the grid-row shorthand's own auto end and stops at row 1.
+        <aside className="min-w-0 lg:col-start-2 lg:[grid-row:1/-1]">
           <PlexActivity />
         </aside>
       )}
