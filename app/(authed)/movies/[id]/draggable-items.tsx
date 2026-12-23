@@ -3,7 +3,14 @@
 import { useState, useTransition, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GripVertical, Trash2, ChevronsUp, ChevronsDown } from "lucide-react";
+import {
+  GripVertical,
+  Trash2,
+  ChevronsUp,
+  ChevronsDown,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
 import {
   DndContext,
   DragEndEvent,
@@ -99,6 +106,16 @@ export default function DraggableItems({
     commitReorder(next);
   }
 
+  function handleShift(itemId: string, direction: "up" | "down") {
+    const from = items.findIndex((i) => i.id === itemId);
+    if (from === -1) return;
+    const to = direction === "up" ? from - 1 : from + 1;
+    if (to < 0 || to >= items.length) return;
+    const next = arrayMove(items, from, to);
+    setItems(next);
+    commitReorder(next);
+  }
+
   function handleRemove(itemId: string, title: string) {
     if (!confirm(`Remove "${title}" from the list?`)) return;
     const next = items.filter((i) => i.id !== itemId);
@@ -148,13 +165,15 @@ export default function DraggableItems({
                 onRemove={() => handleRemove(item.id, item.title)}
                 onJumpToTop={() => handleJump(item.id, "top")}
                 onJumpToBottom={() => handleJump(item.id, "bottom")}
+                onShiftUp={() => handleShift(item.id, "up")}
+                onShiftDown={() => handleShift(item.id, "down")}
               />
             ))}
           </ol>
         </SortableContext>
       </DndContext>
       <p className="mt-2 text-[11px] text-fg-subtle">
-        Drag a card to reorder, or tap the double chevrons to jump to the top or bottom. Trash icon removes.
+        Drag a card to reorder, use the single chevrons to nudge up or down one spot, or the double chevrons to jump to the top or bottom. Trash icon removes.
       </p>
     </>
   );
@@ -169,6 +188,8 @@ function SortableRow({
   onRemove,
   onJumpToTop,
   onJumpToBottom,
+  onShiftUp,
+  onShiftDown,
 }: {
   item: DraggableItem;
   index: number;
@@ -178,6 +199,8 @@ function SortableRow({
   onRemove: () => void;
   onJumpToTop: () => void;
   onJumpToBottom: () => void;
+  onShiftUp: () => void;
+  onShiftDown: () => void;
 }) {
   const {
     attributes,
@@ -256,31 +279,57 @@ function SortableRow({
           </p>
         )}
       </div>
-      {/* Jump-to-top / jump-to-bottom. On a 39-item list, dragging
-          to either end is painful on mobile; these shortcut it with
-          one tap. Disabled at the ends so a no-op tap doesn't fire
-          a reorder. */}
-      <div className="shrink-0 self-center flex items-center gap-0.5">
-        <button
-          type="button"
-          onClick={onJumpToTop}
-          disabled={pending || isFirst}
-          aria-label={`Move ${item.title} to top`}
-          title="Move to top"
-          className="p-2 -m-1 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
-        >
-          <ChevronsUp className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={onJumpToBottom}
-          disabled={pending || isLast}
-          aria-label={`Move ${item.title} to bottom`}
-          title="Move to bottom"
-          className="p-2 -m-1 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
-        >
-          <ChevronsDown className="w-4 h-4" />
-        </button>
+      {/* Reorder controls — a 2x2 grid on the right so neither row
+          gets too wide on mobile. Left column is the jump pair
+          (▲▲ to top, ▼▼ to bottom); right column is nudge-by-one
+          (▲ up one, ▼ down one). Nudge is the common case when the
+          user is comparing adjacent picks; jump saves them from
+          dragging a 39th-ranked movie all the way up to 1. Trash
+          sits on the outside. Each button stays at 32×32 tap area
+          via p-1.5 + negative margins. */}
+      <div className="shrink-0 self-center flex items-center gap-1">
+        <div className="grid grid-cols-2 grid-rows-2 gap-0.5">
+          <button
+            type="button"
+            onClick={onJumpToTop}
+            disabled={pending || isFirst}
+            aria-label={`Move ${item.title} to top`}
+            title="Move to top"
+            className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+          >
+            <ChevronsUp className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onShiftUp}
+            disabled={pending || isFirst}
+            aria-label={`Move ${item.title} up one`}
+            title="Move up one"
+            className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+          >
+            <ChevronUp className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onJumpToBottom}
+            disabled={pending || isLast}
+            aria-label={`Move ${item.title} to bottom`}
+            title="Move to bottom"
+            className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+          >
+            <ChevronsDown className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onShiftDown}
+            disabled={pending || isLast}
+            aria-label={`Move ${item.title} down one`}
+            title="Move down one"
+            className="p-1.5 rounded text-fg-subtle hover:text-accent hover:bg-accent/10 transition-colors disabled:opacity-20 disabled:hover:text-fg-subtle disabled:hover:bg-transparent"
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
+        </div>
         <button
           type="button"
           onClick={onRemove}
