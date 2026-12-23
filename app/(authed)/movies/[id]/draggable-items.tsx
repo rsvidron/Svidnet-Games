@@ -393,20 +393,23 @@ function SortableRow({
         >
           <Trash2 className="w-4 h-4" />
         </button>
-        {/* Scroll handle — a visible "grab here to scroll" strip on
-            the far right, mobile only. The row's otherwise all
+        {/* Scroll handle — a visible "grab here to scroll" column
+            on the far right, mobile only. The row's otherwise all
             interactive (grip left, title link middle, chevrons +
             trash right) so there's no obvious pure-scroll zone,
             and a stationary tap during a swipe has lots of ways
-            to misfire. The strip is non-interactive by design
-            (aria-hidden, no handler) and its only job is a visual
-            "the whole of this is safe to swipe up/down on." */}
+            to misfire. The column is non-interactive by design
+            (aria-hidden, no handler) and reads as a visual
+            "the whole of this strip is safe to swipe up/down on."
+            min-w carves out a real touch target, and the taller
+            bar gives it enough presence not to disappear against
+            the card background. */}
         <div
-          className="sm:hidden shrink-0 self-stretch flex items-center justify-center pl-1 -mr-1"
+          className="sm:hidden shrink-0 self-stretch flex items-center justify-center min-w-[24px] -mr-1 pl-1"
           aria-hidden
           title="Swipe here to scroll"
         >
-          <div className="w-1 h-10 rounded-full bg-fg-subtle/40" />
+          <div className="w-1.5 h-14 rounded-full bg-fg-muted/60 ring-1 ring-fg-subtle/30" />
         </div>
       </div>
     </li>
