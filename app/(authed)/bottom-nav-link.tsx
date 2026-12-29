@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Film, Trophy, Shield, User } from "lucide-react";
+import { Film, Trophy, Shield, User, LayoutDashboard } from "lucide-react";
 
-type IconKey = "movies" | "wrestling" | "admin" | "profile";
+type IconKey = "home" | "movies" | "wrestling" | "admin" | "profile";
 
 const ICONS: Record<IconKey, React.ElementType> = {
+  home: LayoutDashboard,
   movies: Film,
   wrestling: Trophy,
   admin: Shield,
@@ -24,8 +25,14 @@ export default function BottomNavLink({
 }) {
   const pathname = usePathname() || "";
   // Active when the URL is this route or anywhere under it, so deep pages
-  // (e.g. /movies/title/...) still highlight their tab.
-  const active = pathname === href || pathname.startsWith(href + "/");
+  // (e.g. /movies/title/...) still highlight their tab. The home tab
+  // (href "/dashboard") shouldn't light up for /movies etc., which it
+  // wouldn't under the prefix rule — but we also want it active on the
+  // bare "/" redirect landing while that's in flight.
+  const active =
+    pathname === href ||
+    pathname.startsWith(href + "/") ||
+    (href === "/dashboard" && pathname === "/");
   const Icon = ICONS[icon];
 
   return (

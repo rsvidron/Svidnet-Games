@@ -55,6 +55,7 @@ export default async function AuthedLayout({
 
           {/* Main nav — hidden on mobile where the bottom bar takes over */}
           <div className="hidden sm:flex items-center gap-2">
+            <NavLink href="/dashboard" label="Home" />
             <NavLink href="/movies" label="Movies" />
             <NavLink href="/wrestling" label="Wrestling" />
             {isAdmin && <NavLink href="/admin" label="Admin" />}
@@ -106,13 +107,14 @@ export default async function AuthedLayout({
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         aria-label="Primary"
       >
-        <div className="grid grid-cols-3 h-14">
+        <div className="grid grid-cols-4 h-14">
+          <BottomNavLink href="/dashboard" label="Home" icon="home" />
           <BottomNavLink href="/movies" label="Movies" icon="movies" />
           <BottomNavLink href="/wrestling" label="Wrestling" icon="wrestling" />
           {isAdmin ? (
             <BottomNavLink href="/admin" label="Admin" icon="admin" />
           ) : (
-            <BottomNavLink href="/profile" label="Profile" icon="admin" />
+            <BottomNavLink href="/profile" label="Profile" icon="profile" />
           )}
         </div>
       </nav>
