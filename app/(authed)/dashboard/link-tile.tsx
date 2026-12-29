@@ -2,10 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { MoreVertical, Pencil, Trash2, Pin, PinOff, Loader2 } from "lucide-react";
+import {
+  MoreVertical,
+  Pencil,
+  Trash2,
+  Pin,
+  PinOff,
+  Loader2,
+  Lock,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
 import {
   deleteDashboardLink,
   toggleFeatured,
+  reorderFeatured,
 } from "./actions";
 import EditLink from "./edit-link";
 
@@ -16,6 +27,7 @@ type Link = {
   description: string | null;
   icon_url: string | null;
   is_featured: boolean;
+  is_shared: boolean;
   created_by: string;
 };
 
@@ -23,16 +35,43 @@ export default function LinkTile({
   link,
   currentUserId,
   isAdmin,
+  featuredOrder,
 }: {
   link: Link;
   currentUserId: string;
   isAdmin: boolean;
+  /**
+   * When present and the tile is featured, it enables admin reorder
+   * arrows. Shape: the ordered list of featured ids as rendered on
+   * the page right now, so each tile knows its own index and the id
+   * on either side of it without the parent having to pass per-tile
+   * neighbours.
+   */
+  featuredOrder?: string[];
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const canEdit = link.created_by === currentUserId || isAdmin;
+
+  const canReorder =
+    isAdmin && link.is_featured && featuredOrder && featuredOrder.length > 1;
+  const myIndex = featuredOrder?.indexOf(link.id) ?? -1;
+  const canMoveUp = canReorder && myIndex > 0;
+  const canMoveDown = canReorder && myIndex >= 0 && myIndex < (featuredOrder!.length - 1);
+
+  function moveBy(delta: -1 | 1) {
+    if (!featuredOrder) return;
+    const next = featuredOrder.slice();
+    const to = myIndex + delta;
+    if (to < 0 || to >= next.length) return;
+    [next[myIndex], next[to]] = [next[to], next[myIndex]];
+    startTransition(async () => {
+      await reorderFeatured(next);
+      router.refresh();
+    });
+  }
 
   // Favicon fetched from DuckDuckGo — reliable, no API key, 64px square.
   // Falls back to a monogram if the icon fails to load.
@@ -93,8 +132,18 @@ export default function LinkTile({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold tracking-tight truncate">
-                {link.title}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm font-semibold tracking-tight truncate">
+                  {link.title}
+                </span>
+                {!link.is_shared && (
+                  <span
+                    className="inline-flex items-center gap-0.5 shrink-0 rounded-md bg-bg px-1.5 py-0.5 text-[10px] text-fg-muted ring-1 ring-border"
+                    title="Only you can see this link"
+                  >
+                    <Lock className="w-2.5 h-2.5" /> Private
+                  </span>
+                )}
               </div>
               {link.description ? (
                 <div className="text-xs text-fg-muted line-clamp-2 mt-0.5">
@@ -108,6 +157,39 @@ export default function LinkTile({
             </div>
           </div>
         </a>
+
+        {canReorder && (
+          <div className="absolute top-2 left-2 flex flex-col gap-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                moveBy(-1);
+              }}
+              disabled={!canMoveUp || pending}
+              className="p-1 rounded-md bg-bg-raised/90 ring-1 ring-border text-fg-muted hover:text-fg hover:ring-border-strong disabled:opacity-40 disabled:cursor-not-allowed transition"
+              aria-label="Move up in featured order"
+              title="Move up"
+            >
+              <ChevronUp className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                moveBy(1);
+              }}
+              disabled={!canMoveDown || pending}
+              className="p-1 rounded-md bg-bg-raised/90 ring-1 ring-border text-fg-muted hover:text-fg hover:ring-border-strong disabled:opacity-40 disabled:cursor-not-allowed transition"
+              aria-label="Move down in featured order"
+              title="Move down"
+            >
+              <ChevronDown className="w-3 h-3" />
+            </button>
+          </div>
+        )}
 
         {canEdit && (
           <div className="absolute top-2 right-2">

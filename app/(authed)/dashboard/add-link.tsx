@@ -12,6 +12,7 @@ export default function AddLink() {
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
+  const [isShared, setIsShared] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
@@ -22,6 +23,7 @@ export default function AddLink() {
         title: title.trim(),
         url: url.trim(),
         description: description.trim() || null,
+        is_shared: isShared,
       });
       if (!r.ok) {
         setError(r.error);
@@ -30,6 +32,7 @@ export default function AddLink() {
       setTitle("");
       setUrl("");
       setDescription("");
+      setIsShared(true);
       setOpen(false);
       // revalidatePath invalidates the server cache, but the client
       // navigation tree still shows the stale render — refresh so the
@@ -112,6 +115,23 @@ export default function AddLink() {
               placeholder="Request movies & TV"
               className="input w-full mb-4"
             />
+
+            <label className="flex items-start gap-3 mb-4 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isShared}
+                onChange={(e) => setIsShared(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-accent cursor-pointer"
+              />
+              <span className="text-sm">
+                <span className="font-medium">Share with everyone</span>
+                <span className="block text-xs text-fg-muted mt-0.5">
+                  {isShared
+                    ? "Everyone signed in will see this tile."
+                    : "Only you will see this tile."}
+                </span>
+              </span>
+            </label>
 
             {error && (
               <div className="text-xs text-danger mb-3">{error}</div>

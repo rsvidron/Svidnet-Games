@@ -14,6 +14,7 @@ type DashboardLinkRow = {
   description: string | null;
   icon_url: string | null;
   is_featured: boolean;
+  is_shared: boolean;
   created_by: string;
 };
 
@@ -37,13 +38,19 @@ export default async function DashboardPage() {
 
   const { data: linkRows } = await supabase
     .from("dashboard_links")
-    .select("id, title, url, description, icon_url, is_featured, created_by")
+    .select(
+      "id, title, url, description, icon_url, is_featured, is_shared, created_by"
+    )
     .order("is_featured", { ascending: false })
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
   const links: DashboardLinkRow[] = linkRows ?? [];
   const featured = links.filter((l) => l.is_featured);
   const regular = links.filter((l) => !l.is_featured);
+  // Pass the current featured id order down so each featured tile
+  // knows its index and can render admin reorder arrows without the
+  // parent threading per-tile neighbours in.
+  const featuredOrder = featured.map((l) => l.id);
 
   return (
     <div className="space-y-8">
@@ -111,6 +118,7 @@ export default async function DashboardPage() {
                       link={l}
                       currentUserId={user.id}
                       isAdmin={isAdmin}
+                      featuredOrder={featuredOrder}
                     />
                   </li>
                 ))}
