@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { createDashboardLink } from "./actions";
 
 export default function AddLink() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [title, setTitle] = useState("");
@@ -29,6 +31,10 @@ export default function AddLink() {
       setUrl("");
       setDescription("");
       setOpen(false);
+      // revalidatePath invalidates the server cache, but the client
+      // navigation tree still shows the stale render — refresh so the
+      // new tile appears in place.
+      router.refresh();
     });
   }
 

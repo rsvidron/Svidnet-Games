@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { MoreVertical, Pencil, Trash2, Pin, PinOff, Loader2 } from "lucide-react";
 import {
   deleteDashboardLink,
@@ -27,6 +28,7 @@ export default function LinkTile({
   currentUserId: string;
   isAdmin: boolean;
 }) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -43,6 +45,7 @@ export default function LinkTile({
     if (!confirm(`Remove "${link.title}" from the dashboard?`)) return;
     startTransition(async () => {
       await deleteDashboardLink(link.id);
+      router.refresh();
     });
     setMenuOpen(false);
   }
@@ -50,6 +53,7 @@ export default function LinkTile({
   function handleToggleFeatured() {
     startTransition(async () => {
       await toggleFeatured(link.id, !link.is_featured);
+      router.refresh();
     });
     setMenuOpen(false);
   }
@@ -69,14 +73,17 @@ export default function LinkTile({
           title={link.url}
         >
           <div className="flex items-start gap-3">
-            {/* iOS-app-style rounded icon */}
-            <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden bg-bg ring-1 ring-border flex items-center justify-center">
+            {/* iOS-app-style rounded icon. Light background behind the
+                favicon so dark logos (GitHub, DuckDuckGo, etc.) stay
+                visible on the dark card. Small inset padding keeps the
+                icon from running edge-to-edge of the rounded square. */}
+            <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden bg-white/95 ring-1 ring-border flex items-center justify-center p-1.5">
               {iconSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={iconSrc}
                   alt=""
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                   loading="lazy"
                 />
               ) : (

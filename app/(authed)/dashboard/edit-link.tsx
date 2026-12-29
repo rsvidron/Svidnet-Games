@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 import { updateDashboardLink } from "./actions";
 
@@ -18,6 +19,7 @@ export default function EditLink({
   link: Link;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [title, setTitle] = useState(link.title);
   const [url, setUrl] = useState(link.url);
@@ -39,6 +41,7 @@ export default function EditLink({
         return;
       }
       onClose();
+      router.refresh();
     });
   }
 
