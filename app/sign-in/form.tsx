@@ -33,9 +33,9 @@ export default function SignInForm() {
       <button
         onClick={signInWithGoogle}
         disabled={loading}
-        className="w-full inline-flex items-center justify-center gap-3 rounded-lg bg-white py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-100 disabled:opacity-50 transition-colors"
+        className="w-full inline-flex items-center justify-center gap-3 rounded-xl bg-white py-4 text-base font-medium text-gray-900 hover:bg-gray-100 disabled:opacity-50 transition-colors touch-manipulation select-none"
       >
-        <GoogleIcon className="w-5 h-5" />
+        <GoogleIcon className="w-6 h-6" />
         {loading ? "Redirecting…" : "Continue with Google"}
       </button>
       {error && (

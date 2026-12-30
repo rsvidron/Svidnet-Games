@@ -3,9 +3,9 @@ import SignInForm from "./form";
 
 export default function SignInPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center p-6">
+    <main className="min-h-screen flex items-start sm:items-center justify-center p-4 pt-10 sm:p-6">
       <div className="w-full max-w-sm">
-        <div className="flex justify-center mb-8">
+        <div className="flex justify-center mb-6">
           <span className="sr-only">Svidnet</span>
           {/* Brand logo. Invert + hue-rotate + screen flips the black
               type to white and drops the white plate against the dark
