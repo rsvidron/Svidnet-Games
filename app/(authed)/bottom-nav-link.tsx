@@ -39,7 +39,7 @@ export default function BottomNavLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
+      className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors touch-manipulation select-none ${
         active
           ? "text-accent"
           : "text-fg-muted hover:text-fg active:text-accent"

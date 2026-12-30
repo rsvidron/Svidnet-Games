@@ -11,7 +11,9 @@ type SendResult =
   | { status: "skipped"; reason: string };
 
 const FROM = "Svidnet <noreply@svidnet.com>";
-const SITE_URL = "https://vote.svidnet.com";
+// Read from env so a domain change (vote → portal) just needs
+// NEXT_PUBLIC_SITE_URL flipped in Railway, not a redeploy.
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://vote.svidnet.com").replace(/\/+$/, "");
 
 let cachedClient: Resend | null = null;
 function client(): Resend | null {

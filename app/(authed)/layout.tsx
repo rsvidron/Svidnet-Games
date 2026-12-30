@@ -24,7 +24,7 @@ export default async function AuthedLayout({
   const avatarUrl = profile?.avatar_url ?? null;
 
   return (
-    <div className="min-h-screen pb-20 sm:pb-0">
+    <div className="min-h-screen pb-28 sm:pb-0">
       {/* Top header — on mobile, compact: wordmark + profile only (no main
           nav here; that's at the bottom for thumb reach). Desktop keeps the
           full nav on top because there's room and clicks are precise. */}
@@ -107,7 +107,7 @@ export default async function AuthedLayout({
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         aria-label="Primary"
       >
-        <div className="grid grid-cols-4 h-14">
+        <div className="grid grid-cols-4 h-16">
           <BottomNavLink href="/dashboard" label="Home" icon="home" />
           <BottomNavLink href="/movies" label="Movies" icon="movies" />
           <BottomNavLink href="/wrestling" label="Wrestling" icon="wrestling" />
