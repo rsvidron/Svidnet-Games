@@ -26,7 +26,7 @@ export default async function HomePage() {
       />
 
       <div className="w-full max-w-3xl">
-        <header className="text-center mb-10 sm:mb-14">
+        <header className="text-center mb-6 sm:mb-10">
           <h1 className="flex justify-center">
             <span className="sr-only">Svidnet</span>
             {/* Brand logo. The source has a white plate behind black type;
@@ -38,7 +38,7 @@ export default async function HomePage() {
               src="/svidnet-logo.webp"
               alt=""
               aria-hidden
-              className="h-24 sm:h-36 w-auto select-none"
+              className="h-20 sm:h-32 w-auto select-none"
               style={{
                 filter: "invert(1) hue-rotate(180deg)",
                 mixBlendMode: "screen",
@@ -46,9 +46,17 @@ export default async function HomePage() {
               draggable={false}
             />
           </h1>
-          <p className="text-fg-muted mt-5 max-w-md mx-auto text-base sm:text-lg">
+          <p className="text-fg-muted mt-4 max-w-md mx-auto text-base sm:text-lg">
             Rank the films. Call the PPV. Settle it with friends.
           </p>
+          <div className="mt-6 flex justify-center">
+            <Link
+              href="/sign-in"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white shadow-pop hover:bg-accent-strong transition-colors touch-manipulation select-none"
+            >
+              Sign in <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </header>
 
         <div className="grid sm:grid-cols-2 gap-4">
@@ -69,15 +77,6 @@ export default async function HomePage() {
             accent="accent"
           />
         </div>
-
-        <footer className="text-center text-sm mt-10">
-          <Link
-            href="/sign-in"
-            className="inline-flex items-center gap-1 text-fg-muted hover:text-accent transition-colors"
-          >
-            Sign in <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </footer>
       </div>
     </main>
   );
