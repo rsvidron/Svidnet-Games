@@ -35,8 +35,7 @@ export default async function PlexActivity() {
     <aside className="space-y-6 lg:space-y-5">
       {addedFull.length > 0 && (
         <Section
-          numeral="II."
-          numeralColor="#5EEAD4"
+          accent="#5EEAD4"
           title="Recently on Plex"
           sideLabel="Live feed"
           sideColor="#5EEAD4"
@@ -47,8 +46,7 @@ export default async function PlexActivity() {
       )}
       {requestedFull.length > 0 && (
         <Section
-          numeral="III."
-          numeralColor="#F59E0B"
+          accent="#F59E0B"
           title="Recently requested"
           sideLabel={`${requestedFull.filter((r) => r.status !== "AVAILABLE").length} pending`}
           sideColor="#F59E0B"
@@ -75,8 +73,7 @@ async function enrichWithTmdb(rows: RecentMediaRef[]): Promise<EnrichedRow[]> {
 }
 
 function Section({
-  numeral,
-  numeralColor,
+  accent,
   title,
   sideLabel,
   sideColor,
@@ -85,8 +82,7 @@ function Section({
   showStatusChip,
   markNewest,
 }: {
-  numeral: string;
-  numeralColor: string;
+  accent: string;
   title: string;
   sideLabel: string;
   sideColor: string;
@@ -97,14 +93,12 @@ function Section({
 }) {
   return (
     <section className="rounded-xl border border-[#2E2820] bg-[#1A1612] p-4">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-2.5 min-w-0">
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className="font-serif text-base font-semibold leading-none"
-            style={{ color: numeralColor }}
-          >
-            {numeral}
-          </span>
+            className="h-0.5 w-6 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
           <span className="font-serif text-[15px] font-semibold leading-none text-[#F7F3EC] truncate">
             {title}
           </span>
@@ -124,7 +118,7 @@ function Section({
           escape the card padding so posters can scroll off-screen; px-4
           and the trailing pr-4 keep the first and last items from being
           clipped by the card edges. */}
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scroll-pl-4 lg:hidden">
+      <ul className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 scroll-pl-4 lg:hidden">
         {items.map((row, i) => (
           <li
             key={`${row.mediaType}:${row.tmdbId}`}

@@ -126,8 +126,7 @@ export default async function DashboardPage() {
           the row is a RIBBON, not a grid of slabs. */}
       <section>
         <SectionHeader
-          numeral="III."
-          numeralColor="#B8AFA0"
+          accent="#B8AFA0"
           label="Your links"
           count={links.length}
           action={<AddLink />}
@@ -155,8 +154,7 @@ export default async function DashboardPage() {
 
       {plex.added.length > 0 && (
         <PosterRow
-          numeral="IV."
-          numeralColor="#5EEAD4"
+          accent="#5EEAD4"
           label="Recently on Plex"
           sideBadge={{ text: "Live feed", color: "#5EEAD4" }}
           items={plex.added}
@@ -167,8 +165,7 @@ export default async function DashboardPage() {
 
       {plex.requested.length > 0 && (
         <PosterRow
-          numeral="V."
-          numeralColor="#F59E0B"
+          accent="#F59E0B"
           label="Recently requested"
           sideBadge={{
             text: `${plex.requested.filter((r) => r.status !== "AVAILABLE").length} pending`,
@@ -184,30 +181,28 @@ export default async function DashboardPage() {
 }
 
 function SectionHeader({
-  numeral,
-  numeralColor,
+  accent,
   label,
   count,
   action,
   sideBadge,
 }: {
-  numeral: string;
-  numeralColor: string;
+  accent: string;
   label: string;
   count?: number;
   action?: React.ReactNode;
   sideBadge?: { text: string; color: string };
 }) {
+  // Short coloured hairline before the heading in place of the old
+  // roman numeral — same brand colour, no competing glyph.
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
       <div className="min-w-0">
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-center gap-3">
           <span
-            className="font-serif text-2xl font-semibold leading-none"
-            style={{ color: numeralColor }}
-          >
-            {numeral}
-          </span>
+            className="h-0.5 w-8 rounded-full"
+            style={{ backgroundColor: accent }}
+          />
           <h2 className="font-serif text-xl font-semibold leading-none text-[#F7F3EC] sm:text-2xl">
             {label}
           </h2>
@@ -276,7 +271,7 @@ function MoviesDestination({ covers }: { covers: CollectionCover[] }) {
 
       <div className="relative">
         <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
-          <Clapperboard className="h-3.5 w-3.5" /> I. Movies
+          <Clapperboard className="h-3.5 w-3.5" /> Movies
         </div>
         <h2 className="font-serif text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.02em] text-[#F7F3EC] sm:text-[2.75rem]">
           Rank the{" "}
@@ -322,7 +317,7 @@ function WrestlingDestination() {
 
       <div className="relative">
         <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#EF4444]">
-          <Trophy className="h-3.5 w-3.5" /> II. Wrestling
+          <Trophy className="h-3.5 w-3.5" /> Wrestling
         </div>
         <h2 className="font-serif text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.02em] text-[#F7F3EC] sm:text-[2.75rem]">
           Call the{" "}
@@ -395,8 +390,7 @@ async function enrichWithTmdb(rows: RecentMediaRef[]): Promise<EnrichedRow[]> {
 }
 
 function PosterRow({
-  numeral,
-  numeralColor,
+  accent,
   label,
   sideBadge,
   items,
@@ -404,8 +398,7 @@ function PosterRow({
   showStatus,
   markNewest,
 }: {
-  numeral: string;
-  numeralColor: string;
+  accent: string;
   label: string;
   sideBadge: { text: string; color: string };
   items: EnrichedRow[];
@@ -415,15 +408,10 @@ function PosterRow({
 }) {
   return (
     <section>
-      <SectionHeader
-        numeral={numeral}
-        numeralColor={numeralColor}
-        label={label}
-        sideBadge={sideBadge}
-      />
+      <SectionHeader accent={accent} label={label} sideBadge={sideBadge} />
       {/* Negative margins + px padding let the row scroll edge-to-edge
           while the content pad lines up with the rest of the page. */}
-      <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 scroll-pl-4 sm:-mx-6 sm:px-6">
+      <ul className="scrollbar-none -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 scroll-pl-4 sm:-mx-6 sm:px-6">
         {items.map((row, i) => (
           <li
             key={`${row.mediaType}:${row.tmdbId}`}

@@ -106,4 +106,15 @@
   .poster-link:hover::after {
     @apply bg-accent/10;
   }
+  /* Hide the native horizontal scrollbar on poster rows and other
+     swipe-to-scroll strips, while keeping the scroll behaviour. The
+     content is paginated by snapping, not by a visible track, so the
+     chrome just adds visual noise on desktop. */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }

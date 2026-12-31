@@ -254,13 +254,13 @@ export default async function MoviesPage() {
           <em className="not-italic font-serif italic text-[#F59E0B]">watch.</em>
         </h1>
         <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#807867]">
-          <li>I. Rank collections</li>
+          <li>Rank collections</li>
           <li className="text-[#3A332A]">·</li>
-          <li>II. Review movies</li>
+          <li>Review movies</li>
           <li className="text-[#3A332A]">·</li>
-          <li>III. Add to Plex</li>
+          <li>Add to Plex</li>
           <li className="text-[#3A332A]">·</li>
-          <li>IV. Watch log</li>
+          <li>Watch log</li>
         </ul>
       </header>
 
@@ -569,14 +569,14 @@ function PosterRow({
     // poster cadence at every breakpoint. Slightly wider on sm+ so the
     // card doesn't feel cramped next to the Plex sidebar.
     return (
-      <ul className="flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x [&>li]:!w-24 sm:[&>li]:!w-32">
+      <ul className="scrollbar-none flex gap-3 sm:gap-4 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x [&>li]:!w-24 sm:[&>li]:!w-32">
         {children}
       </ul>
     );
   }
   return (
     <ul
-      className={`flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x sm:grid ${
+      className={`scrollbar-none flex gap-3 overflow-x-auto pb-2 -mx-4 px-4 scroll-pl-4 snap-x sm:grid ${
         compact ? "sm:grid-cols-5 lg:grid-cols-8" : "sm:grid-cols-4 lg:grid-cols-6"
       } sm:gap-4 sm:mx-0 sm:px-0 sm:overflow-visible`}
     >

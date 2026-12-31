@@ -119,21 +119,17 @@ function SectionHeading({
   children: React.ReactNode;
   count?: number;
 }) {
-  // Roman numeral + serif heading, matching the Home / Movies rhythm.
-  // The numeral is derived from children: "Upcoming" → I., "Past" → II.
+  // Short coloured hairline before the heading replaces the old
+  // roman-numeral anchor and keeps each section visually chaptered
+  // without the glyph.
   const label = typeof children === "string" ? children : "";
-  const numeral = label === "Upcoming" ? "I." : label === "Past" ? "II." : "";
-  const numeralColor = label === "Upcoming" ? "#EF4444" : "#807867";
+  const barColor = label === "Upcoming" ? "#EF4444" : "#4A4238";
   return (
-    <div className="mb-5 flex items-baseline gap-3">
-      {numeral && (
-        <span
-          className="font-serif text-2xl font-semibold leading-none"
-          style={{ color: numeralColor }}
-        >
-          {numeral}
-        </span>
-      )}
+    <div className="mb-5 flex items-center gap-3">
+      <span
+        className="h-0.5 w-8 rounded-full"
+        style={{ backgroundColor: barColor }}
+      />
       <h2 className="font-serif text-xl font-semibold leading-none text-[#F7F3EC] sm:text-2xl">
         {children}
       </h2>

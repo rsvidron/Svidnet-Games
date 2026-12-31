@@ -244,19 +244,16 @@ export default async function HomePage() {
         </div>
         <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
           <Pillar
-            numeral="I."
             color="#F59E0B"
             title="Rank your canon"
             body="Order every film in a collection — DC, Marvel, Bond, Star Wars. Your list is yours."
           />
           <Pillar
-            numeral="II."
             color="#EF4444"
             title="Call every match"
             body="Pick every bout on a wrestling PPV, before the bell. Settle it after the show."
           />
           <Pillar
-            numeral="III."
             color="#5EEAD4"
             title="Settle it with friends"
             body="Compare lists. See who was closest. Keep a running tally."
@@ -331,24 +328,23 @@ function CollageSlot({
 }
 
 function Pillar({
-  numeral,
   color,
   title,
   body,
 }: {
-  numeral: string;
   color: string;
   title: string;
   body: string;
 }) {
+  // Short coloured hairline above each title acts as the visual
+  // anchor in place of the old roman numeral — same brand colour, no
+  // competing glyph.
   return (
     <div>
       <div
-        className="mb-3 font-serif text-3xl font-semibold leading-none"
-        style={{ color }}
-      >
-        {numeral}
-      </div>
+        className="mb-4 h-0.5 w-10 rounded-full"
+        style={{ backgroundColor: color }}
+      />
       <h3 className="mb-2 font-serif text-lg font-semibold leading-tight text-[#F7F3EC] sm:text-xl">
         {title}
       </h3>
