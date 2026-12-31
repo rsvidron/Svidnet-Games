@@ -85,7 +85,7 @@ export default async function PlexStatus({
       </div>
 
       {canOpenInPlex && info.plexUrl && (
-        <OpenInPlex plexUrl={info.plexUrl} />
+        <OpenInPlex plexUrl={info.plexUrl} mediaType={mediaType} />
       )}
 
       {showRequest && (

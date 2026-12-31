@@ -6,11 +6,14 @@ import { useRef } from "react";
 //   https://app.plex.tv/desktop#!/server/<serverId>/details?key=%2Flibrary%2Fmetadata%2F<ratingKey>
 // On mobile we'd rather hand that off to the native Plex app via its
 // `plex://` scheme. Parse the server id + metadata key out of the web
-// URL to build `plex://preplay/?metadataKey=…&server=…`; if the app is
-// installed iOS/Android will swallow the scheme and open straight to
-// the title. If not installed the scheme silently fails, so we set a
-// short timeout to fall back to the regular web URL.
-function toDeepLink(webUrl: string): string | null {
+// URL to build
+//   plex://preplay/?metadataKey=…&metadataType=1&server=…
+// — metadataType is required for the app to actually route to the
+// details screen; without it the app opens on Home.
+function toDeepLink(
+  webUrl: string,
+  mediaType: "movie" | "tv"
+): string | null {
   try {
     const url = new URL(webUrl);
     // Plex's single-page app encodes everything after '#!/'
@@ -19,9 +22,11 @@ function toDeepLink(webUrl: string): string | null {
     const serverMatch = path.match(/server\/([^/]+)/);
     const key = new URLSearchParams(qs).get("key");
     if (!serverMatch || !key) return null;
+    // 1 = movie, 2 = show in Plex's metadata type enum.
+    const metadataType = mediaType === "tv" ? 2 : 1;
     return `plex://preplay/?metadataKey=${encodeURIComponent(
       key
-    )}&server=${serverMatch[1]}`;
+    )}&metadataType=${metadataType}&server=${serverMatch[1]}`;
   } catch {
     return null;
   }
@@ -32,26 +37,46 @@ function isMobile(): boolean {
   return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 }
 
-export default function OpenInPlex({ plexUrl }: { plexUrl: string }) {
+export default function OpenInPlex({
+  plexUrl,
+  mediaType,
+}: {
+  plexUrl: string;
+  mediaType: "movie" | "tv";
+}) {
   const firedRef = useRef(false);
 
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
     if (!isMobile()) return; // desktop keeps the normal web-link behaviour
 
-    const deep = toDeepLink(plexUrl);
+    const deep = toDeepLink(plexUrl, mediaType);
     if (!deep) return; // couldn't parse — fall through to the web URL
 
     e.preventDefault();
     if (firedRef.current) return;
     firedRef.current = true;
 
-    // Try the native app first. If it opens, the page is backgrounded
-    // and the fallback never runs; if it doesn't, Safari stays here
-    // and we send them to the web Plex after a short beat.
-    window.location.href = deep;
-    window.setTimeout(() => {
+    // Try the native app first. If Plex opens, iOS backgrounds Safari;
+    // that hides the document, which lets us cancel the web fallback so
+    // the user doesn't come back to app.plex.tv later.
+    const timeoutId = window.setTimeout(() => {
       window.location.href = plexUrl;
     }, 1500);
+
+    const cancel = () => {
+      window.clearTimeout(timeoutId);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", cancel);
+      window.removeEventListener("blur", cancel);
+    };
+    const onVis = () => {
+      if (document.hidden) cancel();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", cancel);
+    window.addEventListener("blur", cancel);
+
+    window.location.href = deep;
   }
 
   return (
