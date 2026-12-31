@@ -107,7 +107,7 @@ export default async function HomePage() {
               src="/svidnet-logo.webp"
               alt=""
               aria-hidden
-              className="h-7 w-auto select-none sm:h-8"
+              className="h-8 w-auto select-none sm:h-11 lg:h-12"
               style={{
                 filter: "invert(1) hue-rotate(180deg)",
                 mixBlendMode: "screen",
