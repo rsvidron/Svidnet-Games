@@ -1,6 +1,86 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
+import { tmdbGetTitleLite } from "@/lib/tmdb";
+import { getRecentlyAddedMedia } from "@/lib/overseerr";
+
+// Pinned titles for the hero collage — the editorial shelf the landing
+// page carries. First two are fixed picks; the third is the newest item
+// available on Plex (via Overseerr). TMDB poster_paths pinned here are
+// used as fallbacks when the live TMDB lookup fails (local dev without
+// a TMDB_API_KEY, or TMDB outage); the live lookup still wins when it
+// returns a poster so cover-art rotations are picked up automatically.
+const AVENGERS_DOOMSDAY = {
+  tmdbId: 1003596,
+  mediaType: "movie" as const,
+  fallbackPosterPath: "/hMotqODyfCeyKCgZSrjAskZ10zt.jpg",
+};
+const WRESTLEMANIA_42 = {
+  tmdbId: 1674749,
+  mediaType: "movie" as const,
+  fallbackPosterPath: "/3ZqaqAmOusw3f2bN164niCFWqgx.jpg",
+};
+// When Overseerr can't tell us the latest Plex addition (no env config,
+// unreachable, empty library) we fall back to a representative title so
+// the collage stays complete. Prod with Overseerr wired will always show
+// the real newest item instead.
+const PLEX_LATEST_FALLBACK = {
+  tmdbId: 97175,
+  mediaType: "tv" as const,
+  fallbackPosterPath: "/oHj6guMrLfQcBzo3uxwBJc8Y736.jpg",
+};
+
+type CollagePoster = {
+  src: string;
+  mediaType: "movie" | "tv";
+  tmdbId: number;
+};
+
+const TMDB_IMG = (path: string) => `https://image.tmdb.org/t/p/w500${path}`;
+
+async function resolvePoster(
+  mediaType: "movie" | "tv",
+  tmdbId: number,
+  fallbackPosterPath: string
+): Promise<CollagePoster> {
+  const tmdb = await tmdbGetTitleLite(mediaType, tmdbId);
+  const path = tmdb?.poster_path ?? fallbackPosterPath;
+  return { src: TMDB_IMG(path), mediaType, tmdbId };
+}
+
+async function getLatestPlexPoster(): Promise<CollagePoster> {
+  const rows = await getRecentlyAddedMedia(1);
+  const first = rows[0];
+  if (!first) {
+    return resolvePoster(
+      PLEX_LATEST_FALLBACK.mediaType,
+      PLEX_LATEST_FALLBACK.tmdbId,
+      PLEX_LATEST_FALLBACK.fallbackPosterPath
+    );
+  }
+  return resolvePoster(
+    first.mediaType,
+    first.tmdbId,
+    PLEX_LATEST_FALLBACK.fallbackPosterPath
+  );
+}
+
+async function getLandingPosters() {
+  const [avengers, wrestlemania, plexLatest] = await Promise.all([
+    resolvePoster(
+      AVENGERS_DOOMSDAY.mediaType,
+      AVENGERS_DOOMSDAY.tmdbId,
+      AVENGERS_DOOMSDAY.fallbackPosterPath
+    ),
+    resolvePoster(
+      WRESTLEMANIA_42.mediaType,
+      WRESTLEMANIA_42.tmdbId,
+      WRESTLEMANIA_42.fallbackPosterPath
+    ),
+    getLatestPlexPoster(),
+  ]);
+  return { avengers, wrestlemania, plexLatest };
+}
 
 export default async function HomePage() {
   const user = await getUser();
@@ -9,6 +89,8 @@ export default async function HomePage() {
   // The hero landing below stays for the signed-out public URL so the
   // brand still has a first page people can share.
   if (user) redirect("/dashboard");
+
+  const posters = await getLandingPosters();
 
   return (
     <main className="relative min-h-screen bg-[#0F0D0A] text-[#F2EDE3] overflow-x-hidden">
@@ -80,84 +162,56 @@ export default async function HomePage() {
         </div>
 
         {/* Poster collage */}
-        <div className="relative mx-auto h-[300px] w-full max-w-[460px] sm:h-[420px] lg:h-[500px]">
-          {/* Back left: wrestling red — Backlash '26 */}
-          <div
-            aria-hidden
-            className="absolute left-[4%] top-[8%] h-[62%] w-[42%] rounded-md shadow-[0_32px_60px_-18px_rgba(0,0,0,0.75)] ring-1 ring-white/5"
+        <div className="relative mx-auto h-[320px] w-full max-w-[480px] sm:h-[440px] lg:h-[520px]">
+          {/* Back left — Wrestling (WrestleMania 42) */}
+          <CollageSlot
+            poster={posters.wrestlemania}
+            tintGradient="linear-gradient(140deg, #B91C1C 0%, #450A0A 100%)"
+            chipText="LIVE · APR"
+            chipColor="#FCA5A5"
+            chipPosition="top-left"
             style={{
-              background:
-                "linear-gradient(140deg, #B91C1C 0%, #450A0A 100%)",
+              left: "4%",
+              top: "12%",
+              width: "42%",
+              height: "62%",
               transform: "rotate(-9deg)",
             }}
-          >
-            <div
-              className="absolute inset-0 rounded-md"
-              style={{
-                background:
-                  "radial-gradient(circle at 50% 30%, rgba(255,255,255,0.24) 0%, transparent 60%)",
-              }}
-            />
-            <div className="absolute left-3 top-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#FCA5A5]">
-              Live tonight
-            </div>
-            <div className="absolute inset-x-3 bottom-3 font-serif text-xl font-semibold leading-[0.95] tracking-[-0.015em] text-white sm:text-2xl">
-              Backlash
-              <br />
-              &apos;26
-            </div>
-          </div>
+          />
 
-          {/* Back right: star wars gold — A New Hope */}
-          <div
-            aria-hidden
-            className="absolute right-[4%] top-[10%] h-[60%] w-[42%] rounded-md shadow-[0_32px_60px_-18px_rgba(0,0,0,0.75)] ring-1 ring-white/5"
+          {/* Back right — Latest on Plex (TV series or movie, dynamic) */}
+          <CollageSlot
+            poster={posters.plexLatest}
+            tintGradient="linear-gradient(140deg, #D4A017 0%, #3A1A00 100%)"
+            chipText="NEW ON PLEX"
+            chipColor="#5EEAD4"
+            chipPosition="top-right"
             style={{
-              background:
-                "linear-gradient(140deg, #D4A017 0%, #3A1A00 100%)",
+              right: "4%",
+              top: "14%",
+              width: "42%",
+              height: "60%",
               transform: "rotate(7deg)",
             }}
-          >
-            <div
-              className="absolute inset-0 rounded-md"
-              style={{
-                background:
-                  "radial-gradient(circle at 50% 30%, rgba(255,255,255,0.3) 0%, transparent 60%)",
-              }}
-            />
-            <div className="absolute inset-x-3 bottom-3 font-serif text-lg font-bold leading-[0.95] text-white sm:text-xl">
-              A New
-              <br />
-              Hope
-            </div>
-          </div>
+          />
 
-          {/* Front center: DC blue — Man of Steel */}
-          <div
-            aria-hidden
-            className="absolute left-1/2 top-0 h-[70%] w-[46%] -translate-x-1/2 rounded-md shadow-[0_40px_80px_-14px_rgba(0,0,0,0.85)] ring-1 ring-white/10"
+          {/* Front center — Avengers: Doomsday (the anchor) */}
+          <CollageSlot
+            poster={posters.avengers}
+            tintGradient="linear-gradient(140deg, #4371ff 0%, #1a2238 100%)"
+            chipText="COMING SOON"
+            chipColor="#FCD34D"
+            chipPosition="top-left"
             style={{
-              background:
-                "linear-gradient(140deg, #4371ff 0%, #1a2238 100%)",
+              left: "50%",
+              top: "0",
+              width: "48%",
+              height: "72%",
               transform: "translateX(-50%) rotate(-2deg)",
+              zIndex: 10,
             }}
-          >
-            <div
-              className="absolute inset-0 rounded-md"
-              style={{
-                background:
-                  "radial-gradient(circle at 50% 30%, rgba(255,255,255,0.22) 0%, transparent 60%)",
-              }}
-            />
-            <div className="absolute left-3 top-3 rounded-sm bg-black/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur-sm">
-              #4
-            </div>
-            <div className="absolute inset-x-3 bottom-3 font-serif text-xl font-semibold leading-[0.95] tracking-[-0.015em] text-white sm:text-2xl lg:text-[28px]">
-              Man of
-              <br />
-              Steel
-            </div>
-          </div>
+            front
+          />
         </div>
       </section>
 
@@ -200,6 +254,64 @@ export default async function HomePage() {
         Svidnet · No. 001 · 2026
       </footer>
     </main>
+  );
+}
+
+function CollageSlot({
+  poster,
+  tintGradient,
+  chipText,
+  chipColor,
+  chipPosition,
+  style,
+  front,
+}: {
+  poster: CollagePoster;
+  // Rendered behind the poster — adds a brand-coloured wash in case the
+  // image hasn't painted yet, and keeps the tilted card from reading as
+  // a hard black rectangle on paint-in.
+  tintGradient: string;
+  chipText: string;
+  chipColor: string;
+  chipPosition: "top-left" | "top-right";
+  style: React.CSSProperties;
+  front?: boolean;
+}) {
+  const shadow = front
+    ? "0 40px 80px -14px rgba(0,0,0,0.85)"
+    : "0 32px 60px -18px rgba(0,0,0,0.75)";
+  const ring = front ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(255,255,255,0.05)";
+
+  return (
+    <div
+      aria-hidden
+      className="absolute overflow-hidden rounded-md"
+      style={{
+        ...style,
+        background: tintGradient,
+        boxShadow: shadow,
+        border: ring,
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={poster.src}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        draggable={false}
+        loading="eager"
+        fetchPriority={front ? "high" : "low"}
+      />
+      <div
+        className={
+          "absolute z-10 rounded-sm bg-black/55 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] backdrop-blur-sm " +
+          (chipPosition === "top-left" ? "left-2 top-2" : "right-2 top-2")
+        }
+        style={{ color: chipColor }}
+      >
+        {chipText}
+      </div>
+    </div>
   );
 }
 
