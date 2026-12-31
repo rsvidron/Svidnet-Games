@@ -5,21 +5,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Neutral dark surfaces, cool gray tint (Overseerr-ish).
+        // Warm-dark editorial surfaces — the whole app now shares the
+        // landing + Home palette. Shifting the tokens here once lets
+        // pages we haven't individually restyled (admin, settings,
+        // profile, library, …) pick up the warm bg + cream text for
+        // free, so nothing reads half-warm, half-cool mid-navigation.
         bg: {
-          DEFAULT: "#0d0f14",
-          raised: "#161922",
-          muted: "#1d212b",
-          hover: "#242836",
+          DEFAULT: "#0F0D0A",
+          raised: "#1A1612",
+          muted: "#221D17",
+          hover: "#2A241D",
         },
         fg: {
-          DEFAULT: "#f3f4f6",
-          muted: "#9ca3af",
-          subtle: "#6b7280",
+          DEFAULT: "#F2EDE3",
+          muted: "#B8AFA0",
+          subtle: "#807867",
         },
         border: {
-          DEFAULT: "#262a36",
-          strong: "#363b4a",
+          DEFAULT: "#2E2820",
+          strong: "#3A332A",
         },
         // Primary UI accent — brand orange, pulled from the logo
         // (octagon star + play triangle + underline-E). Was indigo
@@ -64,7 +68,7 @@ const config: Config = {
         "poster-fallback":
           "linear-gradient(135deg, #5a2b00 0%, #f08a1a 60%, #ffcf6b 120%)",
         "hero-fade":
-          "linear-gradient(to bottom, rgba(13,15,20,0) 0%, rgba(13,15,20,0.55) 55%, rgba(13,15,20,0.95) 85%, #0d0f14 100%)",
+          "linear-gradient(to bottom, rgba(15,13,10,0) 0%, rgba(15,13,10,0.55) 55%, rgba(15,13,10,0.95) 85%, #0F0D0A 100%)",
       },
     },
   },

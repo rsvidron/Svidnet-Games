@@ -45,33 +45,44 @@ export default async function WrestlingPage() {
 
   return (
     <div className="space-y-12">
-      <header className="flex items-end justify-between gap-4 flex-wrap pt-2">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
+      <header className="pt-2">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="font-serif text-xs tracking-[0.06em] text-[#807867]">
+            No. 004
+          </span>
+          <span className="h-px w-10 bg-[#3A332A]" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#807867]">
             Predictions
+          </span>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h1 className="font-serif text-[2.5rem] font-medium leading-[1.02] tracking-[-0.02em] text-[#F7F3EC] sm:text-[3.75rem] lg:text-[4.5rem]">
+            Call the{" "}
+            <em className="not-italic font-serif italic text-[#EF4444]">PPV.</em>
           </h1>
-          <p className="text-fg-muted mt-1 text-sm">
-            Pick every match before the bell. Score at the end of the night.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/wrestling/analytics"
-            className="inline-flex items-center gap-2 rounded-lg bg-bg-raised ring-1 ring-border hover:ring-border-strong px-3 py-2 text-sm font-medium text-fg-muted hover:text-fg transition-colors"
-          >
-            <BarChart3 className="w-4 h-4" />
-            Analytics
-          </Link>
-          {isAdmin && (
+          <div className="flex items-center gap-2">
             <Link
-              href="/admin/wrestling/new"
-              className="inline-flex items-center gap-2 rounded-lg bg-wrestling px-4 py-2 text-sm font-medium text-white hover:bg-wrestling-ink transition-colors shadow-pop"
+              href="/wrestling/analytics"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#3A332A] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#F2EDE3] transition-colors hover:border-[#4A4238] hover:bg-[#1A1612]"
             >
-              <Plus className="w-4 h-4" />
-              New event
+              <BarChart3 className="h-3.5 w-3.5" />
+              Analytics
             </Link>
-          )}
+            {isAdmin && (
+              <Link
+                href="/admin/wrestling/new"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EF4444]/50 bg-[#EF4444]/15 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#F7F3EC] transition-colors hover:border-[#EF4444] hover:bg-[#EF4444]/25"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New event
+              </Link>
+            )}
+          </div>
         </div>
+        <p className="mt-3 max-w-xl font-serif text-base italic text-[#B8AFA0] sm:text-lg">
+          Every match on the card, every pick made before the bell, scored
+          after the show.
+        </p>
       </header>
 
       <section>
@@ -108,13 +119,30 @@ function SectionHeading({
   children: React.ReactNode;
   count?: number;
 }) {
+  // Roman numeral + serif heading, matching the Home / Movies rhythm.
+  // The numeral is derived from children: "Upcoming" → I., "Past" → II.
+  const label = typeof children === "string" ? children : "";
+  const numeral = label === "Upcoming" ? "I." : label === "Past" ? "II." : "";
+  const numeralColor = label === "Upcoming" ? "#EF4444" : "#807867";
   return (
-    <h2 className="text-lg font-semibold tracking-tight mb-4">
-      {children}
-      {typeof count === "number" && count > 0 && (
-        <span className="text-fg-muted font-normal ml-2 text-sm">{count}</span>
+    <div className="mb-5 flex items-baseline gap-3">
+      {numeral && (
+        <span
+          className="font-serif text-2xl font-semibold leading-none"
+          style={{ color: numeralColor }}
+        >
+          {numeral}
+        </span>
       )}
-    </h2>
+      <h2 className="font-serif text-xl font-semibold leading-none text-[#F7F3EC] sm:text-2xl">
+        {children}
+      </h2>
+      {typeof count === "number" && count > 0 && (
+        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#807867]">
+          {count} {count === 1 ? "event" : "events"}
+        </span>
+      )}
+    </div>
   );
 }
 

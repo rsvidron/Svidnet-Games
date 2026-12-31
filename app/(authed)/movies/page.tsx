@@ -235,23 +235,32 @@ export default async function MoviesPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header — Overseerr-style: title left, big search below */}
+      {/* Editorial header — section marker + big serif headline with
+          italic coloured emphasis. The four-thing primer becomes a
+          row of small-caps chips under the headline, sitting on the
+          same horizontal rhythm as the section labels further down. */}
       <header className="pt-2">
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-          Discover
+        <div className="mb-4 flex items-center gap-3">
+          <span className="font-serif text-xs tracking-[0.06em] text-[#807867]">
+            No. 003
+          </span>
+          <span className="h-px w-10 bg-[#3A332A]" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#807867]">
+            Discover
+          </span>
+        </div>
+        <h1 className="font-serif text-[2.5rem] font-medium leading-[1.02] tracking-[-0.02em] text-[#F7F3EC] sm:text-[3.75rem] lg:text-[4.5rem]">
+          Rank, request,{" "}
+          <em className="not-italic font-serif italic text-[#F59E0B]">watch.</em>
         </h1>
-        <p className="text-fg-muted mt-1 text-sm">
-          Search anything on TMDB, track what you&apos;re watching, share lists.
-        </p>
-        {/* Quick primer for first-time friends — compact bulleted list
-            of the four things /movies lets you do. Stacks tight on
-            mobile; flex-wraps inline on desktop so it doesn't eat
-            vertical space above the fold. */}
-        <ul className="mt-2 text-xs text-fg-muted list-disc list-inside sm:list-none space-y-0.5 sm:space-y-0 sm:flex sm:flex-wrap sm:gap-x-4 sm:gap-y-1">
-          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Rank collections</li>
-          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Review movies</li>
-          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Add content to Plex</li>
-          <li className="sm:before:content-['•'] sm:before:mr-1.5 sm:before:text-fg-subtle">Watch log</li>
+        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#807867]">
+          <li>I. Rank collections</li>
+          <li className="text-[#3A332A]">·</li>
+          <li>II. Review movies</li>
+          <li className="text-[#3A332A]">·</li>
+          <li>III. Add to Plex</li>
+          <li className="text-[#3A332A]">·</li>
+          <li>IV. Watch log</li>
         </ul>
       </header>
 

@@ -196,77 +196,89 @@ export default async function TitlePage({ params }: { params: Params }) {
       <div className={`px-4 sm:px-6 lg:px-8 ${backdrop ? "-mt-28 sm:-mt-64" : "pt-4"} relative`}>
         <Link
           href="/movies"
-          className="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg mb-4 sm:mb-6"
+          className="mb-5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#807867] transition-colors hover:text-[#F2EDE3] sm:mb-7"
         >
-          <ChevronLeft className="w-4 h-4" />
-          Back
+          <ChevronLeft className="h-3 w-3" />
+          Back to discover
         </Link>
 
-        {/* Mobile: poster + title side-by-side so the fold reaches the
-            action chip without the poster eating the whole viewport. Desktop
-            keeps the roomier side-by-side layout with a larger poster. */}
-        <div className="flex flex-row sm:flex-row gap-4 sm:gap-6 items-start">
+        {/* Poster + editorial title block. On mobile they sit
+            side-by-side so the fold reaches the action chip without
+            the poster eating the viewport; on desktop the serif
+            headline carries real weight. */}
+        <div className="flex flex-row items-start gap-4 sm:gap-7">
           {poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={poster}
               alt=""
-              className="w-24 sm:w-48 rounded-xl ring-1 ring-border shrink-0 shadow-card"
+              className="w-24 shrink-0 rounded-md shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] ring-1 ring-white/10 sm:w-56"
             />
           ) : (
-            <div className="w-24 sm:w-48 aspect-[2/3] bg-bg-raised rounded-xl ring-1 ring-border shrink-0" />
+            <div className="aspect-[2/3] w-24 shrink-0 rounded-md bg-[#1A1612] ring-1 ring-[#2E2820] sm:w-56" />
           )}
 
-          <div className="min-w-0 flex-1 space-y-2 sm:space-y-3">
-            <div className="chip bg-accent/15 text-accent-soft ring-accent/30">
-              <Icon className="w-3 h-3" />
-              {title.media_type === "tv" ? "TV Series" : "Movie"}
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F59E0B]">
+              <Icon className="h-3 w-3" />
+              {title.media_type === "tv" ? "TV Series" : "Feature film"}
+              {title.release_year && (
+                <>
+                  <span className="text-[#3A332A]">·</span>
+                  <span className="text-[#807867]">{title.release_year}</span>
+                </>
+              )}
             </div>
-            <h1 className="text-2xl sm:text-5xl font-semibold tracking-tight leading-tight">
+            <h1 className="font-serif text-[1.75rem] font-medium leading-[1.02] tracking-[-0.02em] text-[#F7F3EC] sm:text-[3.5rem]">
               {title.title}
             </h1>
-            {title.original_title && (
-              <div className="text-sm text-fg-muted italic">
+            {title.original_title && title.original_title !== title.title && (
+              <div className="mt-1.5 font-serif text-sm italic text-[#807867] sm:text-base">
                 {title.original_title}
               </div>
             )}
             {title.tagline && (
-              <div className="text-base text-fg-muted italic">
-                “{title.tagline}”
+              <div className="mt-3 max-w-xl font-serif text-sm italic text-[#B8AFA0] sm:text-lg">
+                &ldquo;{title.tagline}&rdquo;
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted pt-1">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#807867]">
               {title.release_year && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
+                  <Calendar className="h-3 w-3" />
                   {title.release_year}
                 </span>
               )}
               {title.runtime_minutes && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
+                  <Clock className="h-3 w-3" />
                   {formatRuntime(title.runtime_minutes)}
                 </span>
               )}
               {title.vote_average && title.vote_average > 0 && (
                 <span>
-                  <span className="text-fg font-medium">
+                  <span className="font-serif text-xs font-semibold not-italic normal-case tracking-normal text-[#F59E0B]">
                     {title.vote_average.toFixed(1)}
-                  </span>{" "}
-                  on TMDB
-                  {title.vote_count ? (
-                    <span className="opacity-60">
-                      {" · "}
-                      {formatVotes(title.vote_count)} votes
-                    </span>
-                  ) : null}
+                  </span>
+                  <span className="ml-1">
+                    on TMDB
+                    {title.vote_count ? (
+                      <>
+                        <span className="mx-1 text-[#3A332A]">·</span>
+                        {formatVotes(title.vote_count)} votes
+                      </>
+                    ) : null}
+                  </span>
                 </span>
               )}
             </div>
             {title.genres.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {title.genres.map((g) => (
-                  <span key={g} className="chip">
+                  <span
+                    key={g}
+                    className="rounded-full border border-[#2E2820] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.1em] text-[#B8AFA0]"
+                  >
                     {g}
                   </span>
                 ))}
