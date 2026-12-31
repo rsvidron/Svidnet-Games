@@ -117,7 +117,7 @@ export default async function HomePage() {
       </nav>
 
       {/* Hero */}
-      <section className="relative mx-auto grid max-w-[1240px] gap-10 px-5 pb-12 pt-6 sm:px-10 sm:pb-16 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16 lg:pb-20 lg:pt-10">
+      <section className="relative mx-auto grid max-w-[1240px] gap-10 px-5 pb-6 pt-6 sm:px-10 sm:pb-8 sm:pt-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-16 lg:pb-10 lg:pt-10">
         {/* Text column */}
         <div>
           {/* Section marker */}
@@ -162,7 +162,7 @@ export default async function HomePage() {
         </div>
 
         {/* Poster collage */}
-        <div className="relative mx-auto h-[320px] w-full max-w-[480px] sm:h-[440px] lg:h-[520px]">
+        <div className="relative mx-auto h-[320px] w-full max-w-[480px] sm:h-[420px] lg:h-[460px]">
           {/* Back left — Wrestling (WrestleMania 42) */}
           <CollageSlot
             poster={posters.wrestlemania}
@@ -218,7 +218,7 @@ export default async function HomePage() {
       {/* Hairline + pillars */}
       <div
         id="how-it-works"
-        className="mx-auto max-w-[1240px] border-t border-[#2E2820] px-5 pb-16 pt-10 sm:px-10 sm:pb-20 sm:pt-14"
+        className="mx-auto max-w-[1240px] border-t border-[#2E2820] px-5 pb-16 pt-6 sm:px-10 sm:pb-20 sm:pt-8"
       >
         <div className="mb-8 flex items-center gap-3">
           <span className="font-serif text-xs tracking-[0.06em] text-[#807867]">No. 002</span>
