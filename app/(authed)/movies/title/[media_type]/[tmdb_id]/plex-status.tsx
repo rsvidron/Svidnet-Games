@@ -97,11 +97,22 @@ export default async function PlexStatus({
       </div>
 
       {canOpenInPlex && info.plexUrl && (
-        <OpenInPlex
-          plexUrl={info.plexUrl}
-          watchUrl={watchUrl}
-          mediaType={mediaType}
-        />
+        <>
+          <OpenInPlex
+            plexUrl={info.plexUrl}
+            watchUrl={watchUrl}
+            mediaType={mediaType}
+          />
+          {watchUrl && (
+            <p className="text-[11px] text-fg-subtle leading-relaxed">
+              In the Plex app, select{" "}
+              <span className="font-medium text-fg-muted">
+                Plex.svidnet.com
+              </span>{" "}
+              under Watch From These Locations.
+            </p>
+          )}
+        </>
       )}
 
       {showRequest && (
