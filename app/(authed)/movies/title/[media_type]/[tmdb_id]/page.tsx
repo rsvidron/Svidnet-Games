@@ -424,6 +424,10 @@ export default async function TitlePage({ params }: { params: Params }) {
             <PlexStatus
               tmdbId={Number(title.tmdb_id)}
               mediaType={title.media_type}
+              title={title.title}
+              releaseYear={
+                title.release_year ? Number(title.release_year) || null : null
+              }
               canRequest={canRequestPlex}
               canManualSearch={canManualSearch}
             />

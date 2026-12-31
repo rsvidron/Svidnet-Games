@@ -1,29 +1,37 @@
 "use client";
 
+// Open in Plex — different strategy per platform:
+//
+// • Desktop: use Overseerr's `app.plex.tv/desktop#!/server/…/details?key=…`
+//   URL. That routes to the user's own server and the specific item.
+//
+// • Mobile: use the `watch.plex.tv/{movie|show}/<slug>` URL if we were
+//   able to resolve one via Plex Discover. Plex iOS has registered a
+//   Universal Link handler for watch.plex.tv, so a plain <a> tap in
+//   Safari opens the Plex native app straight on the title — no URL
+//   scheme hacks, no fallback timer, no "app opens on Home" problem.
+//   If Discover didn't find a match (rare for mainstream content),
+//   fall back to a `plex://preplay?…` scheme that at least opens the
+//   app.
+
 import { useRef } from "react";
 
-// Overseerr returns a web Plex URL like
-//   https://app.plex.tv/desktop#!/server/<serverId>/details?key=%2Flibrary%2Fmetadata%2F<ratingKey>
-// On mobile we send that through the `plex://` URL scheme so the native
-// app takes it. Format per community docs:
-//   plex://preplay/?metadataKey=…&metadataType=…&server=…
-// Note: the current iOS Plex app opens on Home even with a valid payload
-// — that's a known limitation, not our bug. The scheme at least surfaces
-// the right app rather than Plex web in Safari. (plexappext:// is
-// Android-only — iOS throws "address invalid" on it.)
-function toDeepLink(
+function isMobile(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+}
+
+function toSchemeFallback(
   webUrl: string,
   mediaType: "movie" | "tv"
 ): string | null {
   try {
     const url = new URL(webUrl);
-    // Plex's single-page app encodes everything after '#!/'
     const hash = url.hash.replace(/^#!?\/?/, "");
     const [path, qs = ""] = hash.split("?");
     const serverMatch = path.match(/server\/([^/]+)/);
     const key = new URLSearchParams(qs).get("key");
     if (!serverMatch || !key) return null;
-    // 1 = movie, 2 = show in Plex's metadata type enum.
     const metadataType = mediaType === "tv" ? 2 : 1;
     return `plex://preplay/?metadataKey=${encodeURIComponent(
       key
@@ -33,37 +41,45 @@ function toDeepLink(
   }
 }
 
-function isMobile(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-}
-
 export default function OpenInPlex({
   plexUrl,
+  watchUrl,
   mediaType,
 }: {
   plexUrl: string;
+  watchUrl: string | null;
   mediaType: "movie" | "tv";
 }) {
   const firedRef = useRef(false);
 
+  // The href that actually loads is picked at render:
+  //   • Mobile + watchUrl → the Universal Link (iOS Plex app handles it)
+  //   • Everything else → Overseerr's web Plex URL
+  // We can't rely on isMobile() during SSR (no navigator), so always
+  // render the desktop href and swap on click.
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
-    if (!isMobile()) return; // desktop keeps the normal web-link behaviour
-
-    const deep = toDeepLink(plexUrl, mediaType);
-    if (!deep) return; // couldn't parse — fall through to the web URL
-
-    e.preventDefault();
+    if (!isMobile()) return; // desktop: let the link open normally
     if (firedRef.current) return;
     firedRef.current = true;
 
-    // Try the native app first. If Plex opens, iOS backgrounds Safari;
-    // that hides the document, which lets us cancel the web fallback so
-    // the user doesn't come back to app.plex.tv later.
+    if (watchUrl) {
+      // Let Safari take watch.plex.tv — iOS intercepts and hands it to
+      // the Plex app. Nothing else to do.
+      e.preventDefault();
+      window.location.href = watchUrl;
+      return;
+    }
+
+    // No watch URL — try the plex:// scheme as a best-effort fallback.
+    const scheme = toSchemeFallback(plexUrl, mediaType);
+    if (!scheme) return; // let the web URL open
+    e.preventDefault();
+
+    // If the Plex app opens, iOS backgrounds Safari; cancel the web
+    // fallback so coming back later doesn't land on app.plex.tv.
     const timeoutId = window.setTimeout(() => {
       window.location.href = plexUrl;
     }, 1500);
-
     const cancel = () => {
       window.clearTimeout(timeoutId);
       document.removeEventListener("visibilitychange", onVis);
@@ -76,8 +92,7 @@ export default function OpenInPlex({
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", cancel);
     window.addEventListener("blur", cancel);
-
-    window.location.href = deep;
+    window.location.href = scheme;
   }
 
   return (

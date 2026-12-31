@@ -1,5 +1,6 @@
 import { Check, Download, Clock, Film } from "lucide-react";
 import { getMediaStatus, overseerrConfigured } from "@/lib/overseerr";
+import { getPlexWatchUrl } from "@/lib/plex-discover";
 import RequestButton from "./request-button";
 import PickRelease from "./pick-release";
 import OpenInPlex from "./open-in-plex";
@@ -7,11 +8,15 @@ import OpenInPlex from "./open-in-plex";
 export default async function PlexStatus({
   tmdbId,
   mediaType,
+  title,
+  releaseYear,
   canRequest,
   canManualSearch,
 }: {
   tmdbId: number;
   mediaType: "movie" | "tv";
+  title: string;
+  releaseYear: number | null;
   canRequest: boolean;
   canManualSearch: boolean;
 }) {
@@ -60,6 +65,13 @@ export default async function PlexStatus({
 
   const canOpenInPlex =
     (status === "AVAILABLE" || status === "PARTIALLY_AVAILABLE") && info.plexUrl;
+  // Mobile prefers watch.plex.tv — Plex iOS has a Universal Link handler
+  // for that domain, so tapping opens the native app straight on the title.
+  // Desktop keeps using Overseerr's app.plex.tv URL (routes to the user's
+  // own server), so we only fetch this when there's something to open.
+  const watchUrl = canOpenInPlex
+    ? await getPlexWatchUrl(title, releaseYear, mediaType)
+    : null;
   const showRequest = canRequest && status === "UNKNOWN";
   const showRequestedCount =
     info.requestsCount > 0 && status !== "AVAILABLE" && status !== "PARTIALLY_AVAILABLE";
@@ -85,7 +97,11 @@ export default async function PlexStatus({
       </div>
 
       {canOpenInPlex && info.plexUrl && (
-        <OpenInPlex plexUrl={info.plexUrl} mediaType={mediaType} />
+        <OpenInPlex
+          plexUrl={info.plexUrl}
+          watchUrl={watchUrl}
+          mediaType={mediaType}
+        />
       )}
 
       {showRequest && (
