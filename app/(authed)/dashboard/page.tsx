@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clapperboard, Trophy, LayoutDashboard, LinkIcon } from "lucide-react";
+import { Clapperboard, Trophy, ArrowRight, Plus } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
 import PlexActivity from "../movies/plex-activity";
 import LinkTile from "./link-tile";
@@ -35,6 +35,12 @@ export default async function DashboardPage() {
   const canSeePlexActivity = !!(
     profile?.can_request_plex || profile?.can_manual_search
   );
+  // First-name greeting — if there's no profile name, fall back to the
+  // email local-part so the hero never reads "Welcome back, undefined".
+  const firstName =
+    profile?.display_name?.split(/\s+/)[0] ??
+    user.email?.split("@")[0] ??
+    "friend";
 
   const { data: linkRows } = await supabase
     .from("dashboard_links")
@@ -54,64 +60,82 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header — mirrors /movies' "Discover" so the two feel like one
-          app. Primary CTAs under the heading give new visitors an
-          obvious next step without hunting the top nav. */}
+      {/* Greeting — serif headline, italic coloured first name, with a
+          section marker rule above so Home reads as the second "chapter"
+          of the site after the landing hero. */}
       <section>
-        <div className="flex items-center gap-3">
-          <LayoutDashboard className="w-6 h-6 text-accent" />
-          <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
+        <div className="mb-4 flex items-center gap-3">
+          <span className="font-serif text-xs tracking-[0.06em] text-[#807867]">
+            No. 002
+          </span>
+          <span className="h-px w-10 bg-[#3A332A]" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#807867]">
+            At home
+          </span>
         </div>
-        <p className="text-sm text-fg-muted mt-1 max-w-xl">
-          Your shortcuts, what's new on Plex, and the two sides of Svidnet —
-          all in one place.
+        <h1 className="font-serif text-4xl font-medium leading-[1.05] tracking-[-0.02em] text-[#F7F3EC] sm:text-5xl">
+          Welcome back,{" "}
+          <em className="not-italic font-serif italic text-[#F59E0B]">
+            {firstName}.
+          </em>
+        </h1>
+        <p className="mt-3 max-w-xl text-sm text-[#B8AFA0]">
+          Your shortcuts, what&apos;s new on Plex, and the two sides of Svidnet
+          — all in one place.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href="/movies"
-            className="inline-flex items-center gap-2 rounded-xl bg-accent/10 text-accent-soft ring-1 ring-accent/30 px-3 py-1.5 text-sm hover:bg-accent/15 transition-colors"
-          >
-            <Clapperboard className="w-4 h-4" /> Movies
-          </Link>
-          <Link
-            href="/wrestling"
-            className="inline-flex items-center gap-2 rounded-xl bg-wrestling/10 text-wrestling ring-1 ring-wrestling/30 px-3 py-1.5 text-sm hover:bg-wrestling/15 transition-colors"
-          >
-            <Trophy className="w-4 h-4" /> Wrestling
-          </Link>
-        </div>
       </section>
 
-      {/* Unified grid — Plex sidebar on desktop runs alongside the whole
+      {/* Quick entry cards — bigger than the old pills so the two
+          sub-apps feel like first-class destinations, not an afterthought
+          under the heading. Wrestling carries a soft red glow when a
+          PPV is live tonight (hardcoded for now, follow-up: wire to the
+          next scheduled event). */}
+      <section className="grid gap-4 sm:grid-cols-2">
+        <QuickEntry
+          href="/movies"
+          icon={<Clapperboard className="h-5 w-5 text-[#F59E0B]" />}
+          tint="orange"
+          title="Movies"
+          subtitle="Rank collections, build lists, review"
+        />
+        <QuickEntry
+          href="/wrestling"
+          icon={<Trophy className="h-5 w-5 text-[#EF4444]" />}
+          tint="red"
+          title="Wrestling"
+          subtitle="Call every match before the bell"
+        />
+      </section>
+
+      {/* Main grid — Plex sidebar on desktop runs alongside the whole
           links column (same pattern as /movies). On mobile everything
           stacks in the DOM order below (links first, then Plex). */}
       <div
         className={
           canSeePlexActivity
-            ? "space-y-8 lg:space-y-0 lg:grid lg:gap-x-10 lg:gap-y-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start"
+            ? "space-y-8 lg:space-y-0 lg:grid lg:gap-x-10 lg:gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start"
             : "space-y-8"
         }
       >
-        <section className="card p-4 min-w-0">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold tracking-tight flex items-center gap-2">
-              <LinkIcon className="w-4 h-4 text-accent" />
-              Links
-              {links.length > 0 && (
-                <span className="text-fg-muted font-normal ml-1 text-xs">
-                  {links.length}
-                </span>
-              )}
-            </h2>
+        <section className="min-w-0">
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="font-serif text-xl font-semibold leading-none text-[#F59E0B]">
+                I.
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#807867]">
+                Your links{links.length > 0 ? ` · ${links.length}` : ""}
+              </span>
+            </div>
             <AddLink />
           </div>
 
           {featured.length > 0 && (
             <>
-              <div className="text-[11px] uppercase tracking-wider text-fg-subtle mb-2">
-                Featured
+              <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F59E0B]">
+                Featured · pinned
               </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <ul className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {featured.map((l) => (
                   <li key={l.id}>
                     <LinkTile
@@ -124,15 +148,15 @@ export default async function DashboardPage() {
                 ))}
               </ul>
               {regular.length > 0 && (
-                <div className="text-[11px] uppercase tracking-wider text-fg-subtle mb-2">
-                  Everyone's links
+                <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#807867]">
+                  Everyone&apos;s links
                 </div>
               )}
             </>
           )}
 
           {regular.length > 0 ? (
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {regular.map((l) => (
                 <li key={l.id}>
                   <LinkTile
@@ -144,7 +168,8 @@ export default async function DashboardPage() {
               ))}
             </ul>
           ) : featured.length === 0 ? (
-            <div className="text-sm text-fg-muted">
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#2E2820] px-4 py-6 text-sm text-[#B8AFA0]">
+              <Plus className="h-4 w-4 text-[#807867]" />
               No links yet. Add one — anyone signed in can share.
             </div>
           ) : null}
@@ -157,5 +182,55 @@ export default async function DashboardPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function QuickEntry({
+  href,
+  icon,
+  tint,
+  title,
+  subtitle,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  tint: "orange" | "red";
+  title: string;
+  subtitle: string;
+}) {
+  // Each tint renders a soft radial glow in the card's top-right so the
+  // card doesn't read as a plain slab. Full literal class strings so
+  // Tailwind's content scanner can keep them.
+  const iconBg =
+    tint === "red"
+      ? "border-[#EF4444]/30 bg-[linear-gradient(135deg,rgba(239,68,68,0.22),rgba(153,27,27,0.1))]"
+      : "border-[#F59E0B]/30 bg-[linear-gradient(135deg,rgba(245,158,11,0.18),rgba(194,65,12,0.08))]";
+  const glow =
+    tint === "red"
+      ? "bg-[radial-gradient(circle,rgba(239,68,68,0.18)_0%,transparent_60%)]"
+      : "bg-[radial-gradient(circle,rgba(245,158,11,0.15)_0%,transparent_60%)]";
+
+  return (
+    <Link
+      href={href}
+      className="group relative flex items-center gap-4 overflow-hidden rounded-xl border border-[#2E2820] bg-[#1A1612] px-5 py-4 transition-colors hover:border-[#3A332A] hover:bg-[#201B16]"
+    >
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute -right-8 -top-8 h-40 w-40 ${glow}`}
+      />
+      <div
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border ${iconBg}`}
+      >
+        {icon}
+      </div>
+      <div className="relative min-w-0 flex-1">
+        <div className="font-serif text-lg font-semibold leading-tight text-[#F7F3EC]">
+          {title}
+        </div>
+        <div className="mt-0.5 text-xs text-[#807867]">{subtitle}</div>
+      </div>
+      <ArrowRight className="relative h-4 w-4 shrink-0 text-[#807867] transition-transform group-hover:translate-x-0.5 group-hover:text-[#F2EDE3]" />
+    </Link>
   );
 }

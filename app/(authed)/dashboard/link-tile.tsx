@@ -104,10 +104,10 @@ export default function LinkTile({
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={`block rounded-2xl bg-bg-raised p-3 sm:p-4 ring-1 transition-all hover:-translate-y-0.5 hover:ring-border-strong hover:bg-bg-hover ${
+          className={`block rounded-xl bg-[#1A1612] p-3 sm:p-4 ring-1 transition-colors hover:bg-[#201B16] ${
             link.is_featured
-              ? "ring-gold/60 shadow-[0_0_18px_-4px_rgba(255,184,0,0.45)]"
-              : "ring-border shadow-card"
+              ? "ring-[#F59E0B]/35 shadow-[0_8px_20px_-8px_rgba(245,158,11,0.18),0_0_0_1px_rgba(245,158,11,0.08)_inset]"
+              : "ring-[#2E2820] hover:ring-[#3A332A]"
           }`}
           title={link.url}
         >
@@ -133,7 +133,7 @@ export default function LinkTile({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-sm font-semibold tracking-tight truncate">
+                <span className="font-serif text-[15px] font-semibold tracking-[-0.01em] truncate text-[#F7F3EC]">
                   {link.title}
                 </span>
                 {!link.is_shared && (

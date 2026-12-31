@@ -46,7 +46,7 @@ export default function AddLink() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[#3A332A] bg-transparent px-3.5 py-1.5 text-xs font-medium text-[#F2EDE3] transition-colors hover:border-[#4A4238] hover:bg-[#1A1612]"
       >
         <Plus className="w-3.5 h-3.5" /> Add link
       </button>
