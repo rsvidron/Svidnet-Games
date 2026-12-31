@@ -51,6 +51,7 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["var(--font-anton)", "'Impact'", "sans-serif"],
+        serif: ["var(--font-fraunces)", "'Times New Roman'", "serif"],
       },
       letterSpacing: {
         poster: "0.02em",
