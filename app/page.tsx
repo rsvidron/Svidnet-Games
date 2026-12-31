@@ -97,8 +97,23 @@ export default async function HomePage() {
       {/* Top nav */}
       <nav className="relative mx-auto flex max-w-[1240px] items-center justify-between px-5 py-4 sm:px-10 sm:py-5">
         <div className="flex items-center gap-3 sm:gap-5">
-          <span className="font-serif text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
-            Svidnet
+          {/* Brand logo. Source has a white plate behind black type;
+              invert + hue-rotate flips black→white while keeping the
+              brand orange, and screen blend-mode drops the plate out
+              against the warm-dark page. */}
+          <span className="inline-flex items-center" aria-label="Svidnet">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/svidnet-logo.webp"
+              alt=""
+              aria-hidden
+              className="h-7 w-auto select-none sm:h-8"
+              style={{
+                filter: "invert(1) hue-rotate(180deg)",
+                mixBlendMode: "screen",
+              }}
+              draggable={false}
+            />
           </span>
           <span className="hidden text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F59E0B] sm:inline">
             Est. 2026
