@@ -2,6 +2,7 @@ import { Check, Download, Clock, Film } from "lucide-react";
 import { getMediaStatus, overseerrConfigured } from "@/lib/overseerr";
 import RequestButton from "./request-button";
 import PickRelease from "./pick-release";
+import OpenInPlex from "./open-in-plex";
 
 export default async function PlexStatus({
   tmdbId,
@@ -83,15 +84,8 @@ export default async function PlexStatus({
         )}
       </div>
 
-      {canOpenInPlex && (
-        <a
-          href={info.plexUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-primary w-full py-1.5 sm:py-2 text-xs sm:text-sm"
-        >
-          Open in Plex
-        </a>
+      {canOpenInPlex && info.plexUrl && (
+        <OpenInPlex plexUrl={info.plexUrl} />
       )}
 
       {showRequest && (
