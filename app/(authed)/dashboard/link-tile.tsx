@@ -104,7 +104,7 @@ export default function LinkTile({
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className={`block rounded-xl bg-[#1A1612] p-3 sm:p-4 ring-1 transition-colors hover:bg-[#201B16] ${
+          className={`block rounded-xl bg-[#1A1612] p-2.5 ring-1 transition-colors hover:bg-[#201B16] ${
             link.is_featured
               ? "ring-[#F59E0B]/35 shadow-[0_8px_20px_-8px_rgba(245,158,11,0.18),0_0_0_1px_rgba(245,158,11,0.08)_inset]"
               : "ring-[#2E2820] hover:ring-[#3A332A]"
@@ -116,7 +116,7 @@ export default function LinkTile({
                 favicon so dark logos (GitHub, DuckDuckGo, etc.) stay
                 visible on the dark card. Small inset padding keeps the
                 icon from running edge-to-edge of the rounded square. */}
-            <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl overflow-hidden bg-white/95 ring-1 ring-border flex items-center justify-center p-1.5">
+            <div className="shrink-0 w-10 h-10 rounded-xl overflow-hidden bg-white/95 ring-1 ring-border flex items-center justify-center p-1.5">
               {iconSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -133,27 +133,23 @@ export default function LinkTile({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-serif text-[15px] font-semibold tracking-[-0.01em] truncate text-[#F7F3EC]">
+                <span className="font-serif text-[14px] font-semibold tracking-[-0.01em] truncate text-[#F7F3EC]">
                   {link.title}
                 </span>
                 {!link.is_shared && (
                   <span
-                    className="inline-flex items-center gap-0.5 shrink-0 rounded-md bg-bg px-1.5 py-0.5 text-[10px] text-fg-muted ring-1 ring-border"
+                    className="inline-flex items-center gap-0.5 shrink-0 rounded-md bg-bg px-1 py-0.5 text-[9px] text-fg-muted ring-1 ring-border"
                     title="Only you can see this link"
                   >
-                    <Lock className="w-2.5 h-2.5" /> Private
+                    <Lock className="w-2.5 h-2.5" />
                   </span>
                 )}
               </div>
-              {link.description ? (
-                <div className="text-xs text-fg-muted line-clamp-2 mt-0.5">
-                  {link.description}
-                </div>
-              ) : host ? (
-                <div className="text-xs text-fg-subtle truncate mt-0.5">
+              {host && (
+                <div className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#807867] truncate">
                   {host}
                 </div>
-              ) : null}
+              )}
             </div>
           </div>
         </a>
